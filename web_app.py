@@ -198,11 +198,62 @@ PCA_DATA = load_pca_data()
 ERROR_CASES = load_error_cases()
 
 # 加载原生 ImageNet-1K 分类头，用于「是否为狗狗」的前置门控（ImageNet 索引 151~268 为全部 118 种犬类）
-_IMAGENET_FC = models.resnet18(weights=ResNet18_Weights.DEFAULT).fc.eval().to(DEVICE)
+_IMAGENET_WEIGHTS = ResNet18_Weights.DEFAULT
+_IMAGENET_CATEGORIES: list[str] = list(_IMAGENET_WEIGHTS.meta["categories"])
+_IMAGENET_FC = models.resnet18(weights=_IMAGENET_WEIGHTS).fc.eval().to(DEVICE)
 for _p in _IMAGENET_FC.parameters():
     _p.requires_grad = False
 DOG_IMAGENET_START, DOG_IMAGENET_END = 151, 269
 DOG_SCORE_THRESHOLD = 0.30
+
+# 常见日常物体中文友好译名（用于非狗拦截时的趣味反认）
+COMMON_OBJECT_CN = {
+    "computer keyboard": "⌨️ 电脑键盘",
+    "space bar": "⌨️ 键盘空格键",
+    "typewriter keyboard": "⌨️ 机械键盘",
+    "laptop": "💻 笔记本电脑",
+    "notebook": "💻 笔记本电脑",
+    "desktop computer": "🖥️ 台式电脑",
+    "monitor": "🖥️ 显示器",
+    "screen": "🖥️ 电子屏幕",
+    "mouse": "🖱️ 鼠标",
+    "cellular telephone": "📱 智能手机",
+    "iPod": "📱 数码设备",
+    "coffee mug": "☕ 咖啡杯/马克杯",
+    "cup": "☕ 水杯",
+    "water bottle": "🧴 水瓶",
+    "desk": "🪑 书桌/桌面",
+    "dining table": "🪑 桌子",
+    "folding chair": "🪑 椅子",
+    "studio couch": "🛋️ 沙发",
+    "backpack": "🎒 双肩背包",
+    "sunglasses": "🕶️ 墨镜",
+    "eyeglasses": "👓 眼镜",
+    "ballpoint": "🖊️ 圆珠笔",
+    "book jacket": "📚 书籍",
+    "tabby": "🐱 狸花猫",
+    "tiger cat": "🐱 虎斑猫",
+    "Persian cat": "🐱 波斯猫",
+    "Siamese cat": "🐱 暹罗猫",
+    "Egyptian cat": "🐱 埃及猫",
+    "remote control": "📺 遥控器",
+    "television": "📺 电视机",
+    "loudspeaker": "🔊 音箱",
+    "headphone": "🎧 耳机",
+    "watch": "⌚ 手表",
+    "digital watch": "⌚ 电子表",
+    "shoe": "👟 鞋子",
+    "running shoe": "👟 运动鞋",
+    "suit": "👔 人物/西装",
+    "jersey": "👕 人物/T恤",
+    "sweatshirt": "👕 人物/卫衣",
+}
+
+
+def format_imagenet_object(idx: int) -> str:
+    en = _IMAGENET_CATEGORIES[idx] if 0 <= idx < len(_IMAGENET_CATEGORIES) else "unknown object"
+    cn = COMMON_OBJECT_CN.get(en)
+    return f"{cn} ({en})" if cn else f"📦 {en}"
 
 # 提取 ResNet18 卷积特征主干（到 layer4）用于实时计算类激活热力图 CAM
 CONV_STEM = torch.nn.Sequential(
@@ -249,6 +300,8 @@ def run_prediction(img: Image.Image) -> dict:
     # 1) ImageNet-1K 含狗门控概率（检测是否为真狗，过滤键盘/水杯/人脸等非狗物体）
     inet_probs = torch.softmax(_IMAGENET_FC(pooled), dim=1)[0]
     dog_score = float(inet_probs[DOG_IMAGENET_START:DOG_IMAGENET_END].sum().item())
+    top_inet_id = int(torch.argmax(inet_probs).item())
+    top_inet_label = format_imagenet_object(top_inet_id)
     is_dog = dog_score >= DOG_SCORE_THRESHOLD
 
     # 2) 10 大犬种细粒度分类
@@ -280,6 +333,7 @@ def run_prediction(img: Image.Image) -> dict:
     return {
         "is_dog": is_dog,
         "dog_score": round(dog_score * 100.0, 2),
+        "detected_object": top_inet_label,
         "pred_label": pred_label,
         "pred_label_cn": CLASS_CN_MAP[pred_label],
         "vibe": meta["vibe"],
@@ -321,15 +375,19 @@ def run_compare(img_a: Image.Image, img_b: Image.Image) -> dict:
         verdict = "差异显著：两张照片在特征空间相距较远，属于视觉特征截然不同的犬种。"
     return {
         "similarity": sim_pct,
-        "same_breed": same_breed,
+        "same_breed": same_breed and res_a["is_dog"] and res_b["is_dog"],
         "verdict": verdict,
         "a": {
+            "is_dog": res_a["is_dog"],
+            "detected_object": res_a["detected_object"],
             "pred_label": res_a["pred_label"],
             "pred_label_cn": res_a["pred_label_cn"],
             "vibe": res_a["vibe"],
             "confidence": res_a["confidence"],
         },
         "b": {
+            "is_dog": res_b["is_dog"],
+            "detected_object": res_b["detected_object"],
             "pred_label": res_b["pred_label"],
             "pred_label_cn": res_b["pred_label_cn"],
             "vibe": res_b["vibe"],
@@ -1131,6 +1189,7 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
             <button class="tool-chip" id="btnHeatmap" style="display:none;">🔥 AI 视线热力图</button>
             <button class="tool-chip" id="btnZoom" style="display:none;">🔎 放大看图</button>
             <button class="tool-chip" id="btnSaveCard" style="display:none;">🎴 保存拍立得卡</button>
+            <button class="tool-chip" id="btnCopyRes" style="display:none;">📋 复制结果</button>
           </div>
           <div class="hm-slider-wrap" id="hmSliderWrap">
             <span>热力图强度</span>
@@ -1357,6 +1416,7 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
     const btnHeatmap = document.getElementById("btnHeatmap");
     const btnZoom = document.getElementById("btnZoom");
     const btnSaveCard = document.getElementById("btnSaveCard");
+    const btnCopyRes = document.getElementById("btnCopyRes");
     const btnSound = document.getElementById("btnSound");
     const hmSliderWrap = document.getElementById("hmSliderWrap");
     const hmSlider = document.getElementById("hmSlider");
@@ -1757,16 +1817,19 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
 
       lastResultData = data;
       btnSaveCard.style.display = data.is_dog === false ? "none" : "inline-flex";
+      btnCopyRes.style.display = "inline-flex";
       attachHeatmap(data.heatmap_data);
 
       if (data.is_dog === false) {
         const dogPct = (data.dog_score !== undefined ? data.dog_score : 0).toFixed(1);
+        const guessObj = data.detected_object ? `<div style="margin-top:8px;font-size:14.5px;font-weight:800;color:var(--accent);">AI 觉得它更像：${data.detected_object}</div>` : "";
         resultMain.innerHTML = `
           <div style="width:100%;text-align:center;padding:8px 4px;">
             <div class="breed-vibe" style="color:var(--rose);border-color:rgba(217,70,98,0.3);background:var(--rose-soft);">🚫 非犬类物体拦截</div>
             <div class="breed-name" style="font-size:26px;margin-top:6px;">这看起来不是狗狗哦！</div>
+            ${guessObj}
             <div class="breed-desc" style="margin-top:8px;">
-              前置 ImageNet 通用视觉门控判定该画面含狗概率仅 <strong>${dogPct}%</strong>（阈值 30%），可能是键盘、桌面、日用品或其他非犬类物体，已拒绝强行归类为犬种。
+              ImageNet-1K 通用视觉门控判定该画面含狗概率仅 <strong>${dogPct}%</strong>（阈值 30%），已自动拦截避免强行归类为犬种。
             </div>
             <div class="tags-row" style="justify-content:center;">
               <span class="tag tag-bad">含狗概率 ${dogPct}%</span>
@@ -2329,14 +2392,40 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
       });
       const d = await res.json();
       if (!res.ok) { box.innerHTML = `<div style="color:var(--rose);">对比出错：${d.error}</div>`; return; }
-      document.getElementById("cmpLabelA").textContent = `AI 识别：${d.a.pred_label_cn} (${d.a.confidence}%)`;
-      document.getElementById("cmpLabelB").textContent = `AI 识别：${d.b.pred_label_cn} (${d.b.confidence}%)`;
+      document.getElementById("cmpLabelA").textContent = d.a.is_dog === false
+        ? `🚫 非犬类 (${d.a.detected_object || "其他物体"})`
+        : `AI 识别：${d.a.pred_label_cn} (${d.a.confidence}%)`;
+      document.getElementById("cmpLabelB").textContent = d.b.is_dog === false
+        ? `🚫 非犬类 (${d.b.detected_object || "其他物体"})`
+        : `AI 识别：${d.b.pred_label_cn} (${d.b.confidence}%)`;
       box.innerHTML = `
         <div class="cmp-score">特征相似度 ${d.similarity.toFixed(1)}%</div>
         <div style="margin-top:6px;font-size:13px;color:var(--ink-2);font-weight:600;">${d.verdict}</div>
       `;
       playChime();
     }
+
+    btnCopyRes.addEventListener("click", async (e) => {
+      e.stopPropagation();
+      if (!lastResultData) return;
+      const txt = lastResultData.is_dog === false
+        ? `🐾 毛孩子图鉴检测结果：非犬类物体（含狗概率 ${lastResultData.dog_score}%，AI 觉得更像：${lastResultData.detected_object || "其他物体"}）`
+        : `🐾 毛孩子图鉴识别结果：${lastResultData.pred_label_cn}（把握度 ${lastResultData.confidence.toFixed(1)}%）· ${lastResultData.vibe || ""}`;
+      try {
+        await navigator.clipboard.writeText(txt);
+        showToast("📋 已复制识别结果文案，可直接发给好友！");
+        playTone(720, 0.12, 0, 0.04);
+      } catch (err) {
+        showToast("复制失败，请手动选中复制");
+      }
+    });
+
+    document.addEventListener("keydown", (e) => {
+      if (e.key === "Escape") {
+        lightbox.classList.remove("open");
+        compareModal.classList.remove("open");
+      }
+    });
 
     btnRefresh.addEventListener("click", loadSamples);
     renderBreedChips();

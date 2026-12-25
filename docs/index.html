@@ -715,8 +715,30 @@
     .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
   </style>
   <script src="https://cdn.jsdelivr.net/npm/onnxruntime-web@1.20.1/dist/ort.min.js"></script>
+  <style>
+    .model-bar {
+      position: fixed; top: 0; left: 0; right: 0; height: 4px; z-index: 200;
+      background: rgba(240,109,67,0.14); overflow: hidden; transition: opacity 0.4s ease;
+    }
+    .model-bar-fill {
+      height: 100%; width: 0%;
+      background: linear-gradient(90deg, #ff7e54, #f59e0b, #2f9e66);
+      transition: width 0.2s ease;
+    }
+    .model-status-pill {
+      position: fixed; right: 18px; bottom: 18px; z-index: 95;
+      background: var(--card-solid); border: 1px solid var(--line);
+      border-radius: 999px; padding: 8px 15px; font-size: 12px; font-weight: 700;
+      color: var(--ink-2); box-shadow: var(--shadow);
+      display: flex; align-items: center; gap: 8px;
+      transition: opacity 0.4s ease, transform 0.3s ease;
+    }
+    .model-status-pill.done { opacity: 0; transform: translateY(12px); pointer-events: none; }
+  </style>
 </head>
 <body>
+  <div class="model-bar" id="modelBar"><div class="model-bar-fill" id="modelBarFill"></div></div>
+  <div class="model-status-pill" id="modelStatusPill">⏳ 准备加载 ResNet18 浏览器模型...</div>
   <div class="ambient" aria-hidden="true">
     <div class="blob b1"></div>
     <div class="blob b2"></div>
@@ -787,6 +809,7 @@
             <button class="tool-chip" id="btnHeatmap" style="display:none;">🔥 AI 视线热力图</button>
             <button class="tool-chip" id="btnZoom" style="display:none;">🔎 放大看图</button>
             <button class="tool-chip" id="btnSaveCard" style="display:none;">🎴 保存拍立得卡</button>
+            <button class="tool-chip" id="btnCopyRes" style="display:none;">📋 复制结果</button>
           </div>
           <div class="hm-slider-wrap" id="hmSliderWrap">
             <span>热力图强度</span>
@@ -995,7 +1018,7 @@
 
   <script>
 
-    // ================= GitHub Pages 纯前端浏览器 ONNX 推理引擎（含真狗门控） =================
+    // ================= GitHub Pages 纯前端浏览器 ONNX 推理引擎（带实时进度条 + 1000类物体反认） =================
     const _REAL_FETCH = window.fetch.bind(window);
     let _ortSessionPromise = null;
     let _staticCache = {};
@@ -1008,17 +1031,55 @@
       return _staticCache[name];
     }
 
+    async function _fetchModelWithProgress(url) {
+      const bar = document.getElementById("modelBar");
+      const fill = document.getElementById("modelBarFill");
+      const pill = document.getElementById("modelStatusPill");
+      const resp = await _REAL_FETCH(url);
+      if (!resp.ok) throw new Error("模型文件下载失败: " + resp.status);
+      const total = parseInt(resp.headers.get("Content-Length") || "0", 10);
+      if (!resp.body || !total) {
+        if (pill) pill.textContent = "⏳ 正在初始化 ResNet18 推理引擎...";
+        const buf = await resp.arrayBuffer();
+        if (fill) fill.style.width = "100%";
+        return new Uint8Array(buf);
+      }
+      const reader = resp.body.getReader();
+      const chunks = [];
+      let loaded = 0;
+      while (true) {
+        const { done, value } = await reader.read();
+        if (done) break;
+        chunks.push(value);
+        loaded += value.length;
+        const pct = Math.min(99, Math.round((loaded / total) * 100));
+        if (fill) fill.style.width = pct + "%";
+        if (pill) pill.textContent = `⏳ 加载 AI 模型 ${pct}% (${(loaded/1048576).toFixed(1)} / ${(total/1048576).toFixed(1)} MB)`;
+      }
+      if (pill) pill.textContent = "⚡ 正在编译 WebAssembly 神经网络...";
+      const merged = new Uint8Array(loaded);
+      let offset = 0;
+      for (const ch of chunks) { merged.set(ch, offset); offset += ch.length; }
+      return merged;
+    }
+
     async function _getOrtSession() {
       if (!_ortSessionPromise) {
-        if (typeof showToast === "function") showToast("⏳ 首次加载浏览器 AI 模型（约 44MB），加载后永久本地缓存...");
         ort.env.wasm.wasmPaths = "https://cdn.jsdelivr.net/npm/onnxruntime-web@1.20.1/dist/";
         ort.env.wasm.numThreads = 1;
-        _ortSessionPromise = ort.InferenceSession.create("model/dog_resnet18.onnx", {
-          executionProviders: ["wasm"]
-        }).then(sess => {
-          if (typeof showToast === "function") showToast("✨ ResNet18 浏览器模型（含非狗拦截门控）已就绪！");
+        _ortSessionPromise = (async () => {
+          const bytes = await _fetchModelWithProgress("model/dog_resnet18.onnx");
+          const sess = await ort.InferenceSession.create(bytes, { executionProviders: ["wasm"] });
+          const bar = document.getElementById("modelBar");
+          const fill = document.getElementById("modelBarFill");
+          const pill = document.getElementById("modelStatusPill");
+          if (fill) fill.style.width = "100%";
+          if (pill) {
+            pill.textContent = "✨ ResNet18 模型就绪（支持非狗拦截 + CAM 热力图）";
+            setTimeout(() => { pill.classList.add("done"); if (bar) bar.style.opacity = "0"; }, 2200);
+          }
           return sess;
-        });
+        })();
       }
       return _ortSessionPromise;
     }
@@ -1094,10 +1155,11 @@
     async function _browserInfer(payload) {
       const t0 = performance.now();
       const src = payload.dataset_filepath ? `dataset/${payload.dataset_filepath}` : payload.image_data;
-      const [sess, img, breedMeta] = await Promise.all([
+      const [sess, img, breedMeta, inetLabels] = await Promise.all([
         _getOrtSession(),
         _loadImgElement(src),
-        _loadStaticJson("breed_meta")
+        _loadStaticJson("breed_meta"),
+        _loadStaticJson("imagenet_labels")
       ]);
       const tensor = _imageToTensor(img);
       const out = await sess.run({ input: tensor });
@@ -1105,6 +1167,8 @@
       const feat = Array.from(out.feat.data);
       const cams = out.cams.data;
       const dogScore = out.dog_score ? Number(out.dog_score.data[0]) : 1.0;
+      const topInetId = out.top_inet_id ? Number(out.top_inet_id.data[0]) : -1;
+      const detectedObj = (topInetId >= 0 && topInetId < inetLabels.length) ? inetLabels[topInetId] : "📦 其他物体";
       const isDog = dogScore >= 0.30;
       const probs = _softmax(logits);
 
@@ -1120,6 +1184,7 @@
       return {
         is_dog: isDog,
         dog_score: Math.round(dogScore * 10000) / 100,
+        detected_object: detectedObj,
         pred_label: predLabel,
         pred_label_cn: meta.cn,
         vibe: meta.vibe,
@@ -1200,10 +1265,10 @@
               : "差异显著：两张照片在特征空间相距较远，属于视觉特征截然不同的犬种。";
           return jsonResp({
             similarity: sim,
-            same_breed: ra.pred_label === rb.pred_label,
+            same_breed: ra.pred_label === rb.pred_label && ra.is_dog && rb.is_dog,
             verdict,
-            a: { pred_label: ra.pred_label, pred_label_cn: ra.pred_label_cn, vibe: ra.vibe, confidence: ra.confidence },
-            b: { pred_label: rb.pred_label, pred_label_cn: rb.pred_label_cn, vibe: rb.vibe, confidence: rb.confidence }
+            a: { is_dog: ra.is_dog, detected_object: ra.detected_object, pred_label: ra.pred_label, pred_label_cn: ra.pred_label_cn, vibe: ra.vibe, confidence: ra.confidence },
+            b: { is_dog: rb.is_dog, detected_object: rb.detected_object, pred_label: rb.pred_label, pred_label_cn: rb.pred_label_cn, vibe: rb.vibe, confidence: rb.confidence }
           });
         } catch (err) {
           return jsonResp({ error: err.message || String(err) }, 500);
@@ -1212,7 +1277,7 @@
 
       return _REAL_FETCH(input, init);
     };
-    setTimeout(() => { _getOrtSession().catch(() => {}); }, 800);
+    setTimeout(() => { _getOrtSession().catch(() => {}); }, 500);
 
     const dropzone = document.getElementById("dropzone");
     const fileInput = document.getElementById("fileInput");
@@ -1233,6 +1298,7 @@
     const btnHeatmap = document.getElementById("btnHeatmap");
     const btnZoom = document.getElementById("btnZoom");
     const btnSaveCard = document.getElementById("btnSaveCard");
+    const btnCopyRes = document.getElementById("btnCopyRes");
     const btnSound = document.getElementById("btnSound");
     const hmSliderWrap = document.getElementById("hmSliderWrap");
     const hmSlider = document.getElementById("hmSlider");
@@ -1633,16 +1699,19 @@
 
       lastResultData = data;
       btnSaveCard.style.display = data.is_dog === false ? "none" : "inline-flex";
+      btnCopyRes.style.display = "inline-flex";
       attachHeatmap(data.heatmap_data);
 
       if (data.is_dog === false) {
         const dogPct = (data.dog_score !== undefined ? data.dog_score : 0).toFixed(1);
+        const guessObj = data.detected_object ? `<div style="margin-top:8px;font-size:14.5px;font-weight:800;color:var(--accent);">AI 觉得它更像：${data.detected_object}</div>` : "";
         resultMain.innerHTML = `
           <div style="width:100%;text-align:center;padding:8px 4px;">
             <div class="breed-vibe" style="color:var(--rose);border-color:rgba(217,70,98,0.3);background:var(--rose-soft);">🚫 非犬类物体拦截</div>
             <div class="breed-name" style="font-size:26px;margin-top:6px;">这看起来不是狗狗哦！</div>
+            ${guessObj}
             <div class="breed-desc" style="margin-top:8px;">
-              前置 ImageNet 通用视觉门控判定该画面含狗概率仅 <strong>${dogPct}%</strong>（阈值 30%），可能是键盘、桌面、日用品或其他非犬类物体，已拒绝强行归类为犬种。
+              ImageNet-1K 通用视觉门控判定该画面含狗概率仅 <strong>${dogPct}%</strong>（阈值 30%），已自动拦截避免强行归类为犬种。
             </div>
             <div class="tags-row" style="justify-content:center;">
               <span class="tag tag-bad">含狗概率 ${dogPct}%</span>
@@ -2205,14 +2274,40 @@
       });
       const d = await res.json();
       if (!res.ok) { box.innerHTML = `<div style="color:var(--rose);">对比出错：${d.error}</div>`; return; }
-      document.getElementById("cmpLabelA").textContent = `AI 识别：${d.a.pred_label_cn} (${d.a.confidence}%)`;
-      document.getElementById("cmpLabelB").textContent = `AI 识别：${d.b.pred_label_cn} (${d.b.confidence}%)`;
+      document.getElementById("cmpLabelA").textContent = d.a.is_dog === false
+        ? `🚫 非犬类 (${d.a.detected_object || "其他物体"})`
+        : `AI 识别：${d.a.pred_label_cn} (${d.a.confidence}%)`;
+      document.getElementById("cmpLabelB").textContent = d.b.is_dog === false
+        ? `🚫 非犬类 (${d.b.detected_object || "其他物体"})`
+        : `AI 识别：${d.b.pred_label_cn} (${d.b.confidence}%)`;
       box.innerHTML = `
         <div class="cmp-score">特征相似度 ${d.similarity.toFixed(1)}%</div>
         <div style="margin-top:6px;font-size:13px;color:var(--ink-2);font-weight:600;">${d.verdict}</div>
       `;
       playChime();
     }
+
+    btnCopyRes.addEventListener("click", async (e) => {
+      e.stopPropagation();
+      if (!lastResultData) return;
+      const txt = lastResultData.is_dog === false
+        ? `🐾 毛孩子图鉴检测结果：非犬类物体（含狗概率 ${lastResultData.dog_score}%，AI 觉得更像：${lastResultData.detected_object || "其他物体"}）`
+        : `🐾 毛孩子图鉴识别结果：${lastResultData.pred_label_cn}（把握度 ${lastResultData.confidence.toFixed(1)}%）· ${lastResultData.vibe || ""}`;
+      try {
+        await navigator.clipboard.writeText(txt);
+        showToast("📋 已复制识别结果文案，可直接发给好友！");
+        playTone(720, 0.12, 0, 0.04);
+      } catch (err) {
+        showToast("复制失败，请手动选中复制");
+      }
+    });
+
+    document.addEventListener("keydown", (e) => {
+      if (e.key === "Escape") {
+        lightbox.classList.remove("open");
+        compareModal.classList.remove("open");
+      }
+    });
 
     btnRefresh.addEventListener("click", loadSamples);
     renderBreedChips();
