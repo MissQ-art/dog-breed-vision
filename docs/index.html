@@ -1,0 +1,2202 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>毛孩子图鉴 · 真实犬种模式识别实验室</title>
+  <style>
+    :root {
+      --bg: #fdf8f2;
+      --blob-1: rgba(255, 166, 115, 0.30);
+      --blob-2: rgba(255, 214, 112, 0.32);
+      --blob-3: rgba(167, 224, 196, 0.28);
+      --blob-4: rgba(244, 172, 200, 0.24);
+      --card: rgba(255, 255, 255, 0.85);
+      --card-solid: #ffffff;
+      --soft: #fbf5ec;
+      --ink: #2b211a;
+      --ink-2: #5c4b3e;
+      --muted: #8c7a6b;
+      --line: rgba(92, 75, 62, 0.11);
+      --accent: #f06d43;
+      --accent-2: #f59e0b;
+      --accent-soft: rgba(240, 109, 67, 0.11);
+      --mint: #2f9e66;
+      --mint-soft: rgba(47, 158, 102, 0.13);
+      --warn: #c27803;
+      --warn-soft: rgba(245, 158, 11, 0.16);
+      --rose: #d94662;
+      --rose-soft: rgba(217, 70, 98, 0.13);
+      --shadow: 0 18px 42px rgba(92, 64, 40, 0.08), 0 3px 10px rgba(92, 64, 40, 0.04);
+      --polaroid-shadow: 0 16px 34px rgba(72, 48, 28, 0.13), 0 2px 6px rgba(72, 48, 28, 0.06);
+    }
+    [data-theme="matcha"] {
+      --bg: #f4f8f3;
+      --blob-1: rgba(134, 212, 160, 0.30);
+      --blob-2: rgba(212, 232, 146, 0.32);
+      --blob-3: rgba(125, 211, 198, 0.26);
+      --blob-4: rgba(250, 214, 152, 0.22);
+      --card: rgba(255, 255, 255, 0.86);
+      --card-solid: #ffffff;
+      --soft: #eef5ee;
+      --ink: #1b2a21;
+      --ink-2: #3c5446;
+      --muted: #688072;
+      --line: rgba(27, 42, 33, 0.10);
+      --accent: #2e8b57;
+      --accent-2: #65a30d;
+      --accent-soft: rgba(46, 139, 87, 0.11);
+    }
+    [data-theme="aurora"] {
+      --bg: #f4f5fc;
+      --blob-1: rgba(129, 140, 248, 0.28);
+      --blob-2: rgba(192, 132, 252, 0.26);
+      --blob-3: rgba(56, 189, 248, 0.24);
+      --blob-4: rgba(244, 114, 182, 0.20);
+      --card: rgba(255, 255, 255, 0.85);
+      --card-solid: #ffffff;
+      --soft: #eff2fb;
+      --ink: #16182c;
+      --ink-2: #3b4062;
+      --muted: #6c7293;
+      --line: rgba(22, 24, 44, 0.10);
+      --accent: #5b5be6;
+      --accent-2: #a855f7;
+      --accent-soft: rgba(91, 91, 230, 0.11);
+    }
+    [data-theme="dark"] {
+      --bg: #181412;
+      --blob-1: rgba(240, 109, 67, 0.22);
+      --blob-2: rgba(245, 158, 11, 0.17);
+      --blob-3: rgba(52, 211, 153, 0.13);
+      --blob-4: rgba(244, 114, 182, 0.15);
+      --card: rgba(34, 28, 25, 0.82);
+      --card-solid: #26201d;
+      --soft: rgba(48, 40, 35, 0.72);
+      --ink: #fdf6ee;
+      --ink-2: #d8c8b8;
+      --muted: #9e8d7e;
+      --line: rgba(253, 246, 238, 0.11);
+      --accent: #ff845c;
+      --accent-2: #fbbf24;
+      --accent-soft: rgba(255, 132, 92, 0.18);
+      --mint: #5eead4;
+      --mint-soft: rgba(94, 234, 212, 0.15);
+      --warn: #fcd34d;
+      --warn-soft: rgba(252, 211, 77, 0.16);
+      --rose: #fda4af;
+      --rose-soft: rgba(253, 164, 175, 0.16);
+      --shadow: 0 20px 44px rgba(0, 0, 0, 0.44);
+      --polaroid-shadow: 0 18px 36px rgba(0, 0, 0, 0.48);
+    }
+
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: "Microsoft YaHei", "PingFang SC", "Hiragino Sans GB", system-ui, sans-serif;
+      background: var(--bg);
+      color: var(--ink);
+      min-height: 100vh;
+      overflow-x: hidden;
+      transition: background 0.35s ease, color 0.35s ease;
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* 氛围柔光 + 美术纸肌理 */
+    .ambient { position: fixed; inset: 0; z-index: 0; pointer-events: none; overflow: hidden; }
+    .paper-grain {
+      position: fixed; inset: 0; z-index: 0; pointer-events: none; opacity: 0.04;
+      background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+    }
+    .blob { position: absolute; border-radius: 50%; filter: blur(68px); animation: floatBlob 18s ease-in-out infinite alternate; }
+    .b1 { width: 420px; height: 420px; background: var(--blob-1); top: -110px; left: -90px; }
+    .b2 { width: 380px; height: 380px; background: var(--blob-2); top: 10%; right: -80px; animation-delay: -5s; }
+    .b3 { width: 440px; height: 440px; background: var(--blob-3); bottom: -140px; left: 18%; animation-delay: -9s; }
+    .b4 { width: 340px; height: 340px; background: var(--blob-4); bottom: 12%; right: 14%; animation-delay: -13s; }
+    @keyframes floatBlob {
+      0% { transform: translate(0, 0) scale(1); }
+      50% { transform: translate(28px, -22px) scale(1.08); }
+      100% { transform: translate(-22px, 24px) scale(0.96); }
+    }
+
+    /* 轻点爪印涟漪 */
+    .paw-ripple {
+      position: fixed;
+      pointer-events: none;
+      z-index: 80;
+      font-size: 18px;
+      transform: translate(-50%, -50%) scale(0.5);
+      animation: pawPop 0.75s cubic-bezier(.2,.8,.2,1) forwards;
+    }
+    @keyframes pawPop {
+      0% { opacity: 0.7; transform: translate(-50%, -50%) scale(0.55) rotate(-12deg); }
+      100% { opacity: 0; transform: translate(-50%, -84%) scale(1.25) rotate(12deg); }
+    }
+
+    .page { position: relative; z-index: 1; max-width: 1180px; margin: 0 auto; padding: 18px 20px 68px; }
+
+    /* 悬浮胶囊顶栏 */
+    .nav {
+      position: sticky; top: 14px; z-index: 40;
+      background: var(--card);
+      backdrop-filter: blur(18px); -webkit-backdrop-filter: blur(18px);
+      border: 1px solid var(--line);
+      border-radius: 999px;
+      padding: 8px 10px 8px 16px;
+      display: flex; align-items: center; justify-content: space-between;
+      gap: 12px; flex-wrap: wrap;
+      box-shadow: var(--shadow);
+    }
+    .logo { display: flex; align-items: center; gap: 10px; }
+    .logo-badge {
+      width: 38px; height: 38px; border-radius: 50%;
+      background: linear-gradient(135deg, #ff7e54, #ffb649);
+      color: #fff; display: grid; place-items: center; font-size: 19px;
+      box-shadow: 0 6px 16px rgba(240, 109, 67, 0.35);
+    }
+    .logo b { font-size: 15.5px; letter-spacing: 0.3px; }
+    .logo small { display: block; font-size: 11px; color: var(--muted); }
+
+    .nav-switch {
+      display: flex; background: var(--soft); border: 1px solid var(--line);
+      border-radius: 999px; padding: 4px; gap: 4px; flex-wrap: wrap;
+    }
+    .tab-btn {
+      border: none; background: transparent; color: var(--muted);
+      font-size: 13px; font-weight: 700; padding: 7px 16px; border-radius: 999px;
+      cursor: pointer; transition: all 0.25s cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+    .tab-btn:hover { color: var(--ink); }
+    .tab-btn.active {
+      background: linear-gradient(135deg, #ff7e54, #f59e0b);
+      color: #fff; box-shadow: 0 6px 14px rgba(240, 109, 67, 0.32);
+    }
+    .nav-right { display: flex; align-items: center; gap: 8px; }
+    .acc-pill {
+      font-size: 12px; font-weight: 700; padding: 6px 13px;
+      border-radius: 999px; background: var(--mint-soft); color: var(--mint);
+    }
+    .theme-btn {
+      width: 36px; height: 36px; border-radius: 50%;
+      border: 1px solid var(--line); background: var(--soft); color: var(--ink);
+      font-size: 16px; cursor: pointer; display: grid; place-items: center;
+      transition: transform 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+    .theme-btn:hover { transform: rotate(25deg) scale(1.08); }
+
+    /* 画报标题区 + 流动犬种丝带 */
+    .hero { text-align: center; padding: 30px 12px 18px; }
+    .hero-eyebrow {
+      display: inline-flex; align-items: center; gap: 7px;
+      padding: 6px 15px; border-radius: 999px;
+      background: var(--card); border: 1px solid var(--line);
+      font-size: 12.5px; font-weight: 600; color: var(--ink-2);
+      box-shadow: 0 4px 14px rgba(92, 64, 40, 0.05);
+      margin-bottom: 12px;
+    }
+    .hero h1 {
+      margin: 0 0 10px;
+      font-size: clamp(28px, 4vw, 40px);
+      font-weight: 900; letter-spacing: 0.6px; line-height: 1.2;
+      background: linear-gradient(120deg, var(--ink) 25%, #e85d35 72%, #f59e0b 100%);
+      -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+    }
+    .hero p { margin: 0 auto; max-width: 650px; color: var(--muted); font-size: 14px; line-height: 1.7; }
+
+    .marquee-wrap {
+      margin: 18px auto 22px;
+      overflow: hidden;
+      mask-image: linear-gradient(90deg, transparent, #000 8%, #000 92%, transparent);
+      -webkit-mask-image: linear-gradient(90deg, transparent, #000 8%, #000 92%, transparent);
+    }
+    .marquee-track {
+      display: flex;
+      gap: 10px;
+      width: max-content;
+      animation: marqueeScroll 32s linear infinite;
+    }
+    .marquee-wrap:hover .marquee-track { animation-play-state: paused; }
+    @keyframes marqueeScroll {
+      from { transform: translateX(0); }
+      to { transform: translateX(-50%); }
+    }
+    .ribbon-pill {
+      border: 1px solid var(--line);
+      background: var(--card);
+      color: var(--ink-2);
+      border-radius: 999px;
+      padding: 6px 14px;
+      font-size: 12.5px;
+      font-weight: 700;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: all 0.2s ease;
+    }
+    .ribbon-pill:hover { border-color: var(--accent); color: var(--accent); transform: translateY(-2px); }
+
+    .panel { display: none; animation: panelIn 0.35s cubic-bezier(.2,.8,.2,1); }
+    .panel.active { display: block; }
+    @keyframes panelIn {
+      from { opacity: 0; transform: translateY(12px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    /* 主舞台 */
+    .studio {
+      display: grid;
+      grid-template-columns: 0.94fr 1.12fr;
+      gap: 24px;
+      align-items: stretch;
+    }
+    @media (max-width: 880px) { .studio { grid-template-columns: 1fr; } }
+
+    .glass-card {
+      background: var(--card);
+      backdrop-filter: blur(18px); -webkit-backdrop-filter: blur(18px);
+      border: 1px solid var(--line);
+      border-radius: 28px;
+      padding: 26px;
+      box-shadow: var(--shadow);
+      position: relative;
+    }
+
+    /* 3D 拍立得相框 + 和纸胶带 + CAM 热力叠加 */
+    .polaroid-stage {
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+      height: 100%; perspective: 1000px;
+    }
+    .polaroid-frame {
+      width: 100%; max-width: 348px;
+      background: var(--card-solid);
+      border: 1px solid var(--line);
+      border-radius: 24px;
+      padding: 16px 16px 20px;
+      box-shadow: var(--polaroid-shadow);
+      transform: rotate(-1.2deg);
+      transform-style: preserve-3d;
+      transition: transform 0.22s ease-out, box-shadow 0.3s ease;
+      cursor: pointer;
+      position: relative;
+    }
+    .polaroid-frame::before {
+      content: "";
+      position: absolute; top: -12px; left: 50%;
+      width: 98px; height: 24px;
+      transform: translateX(-50%) rotate(-2.5deg);
+      background: linear-gradient(90deg, rgba(255, 190, 120, 0.55), rgba(255, 145, 110, 0.48));
+      border-left: 1px dashed rgba(255, 255, 255, 0.58);
+      border-right: 1px dashed rgba(255, 255, 255, 0.58);
+      backdrop-filter: blur(2px);
+      border-radius: 3px;
+      box-shadow: 0 2px 6px rgba(92, 64, 40, 0.12);
+      pointer-events: none; z-index: 6;
+    }
+    .polaroid-sheen {
+      position: absolute; inset: 0; border-radius: 24px; pointer-events: none;
+      background: radial-gradient(circle at var(--mx, 50%) var(--my, 30%), rgba(255, 255, 255, 0.34), transparent 58%);
+      opacity: 0; transition: opacity 0.25s ease; z-index: 5;
+    }
+    .polaroid-frame:hover .polaroid-sheen { opacity: 1; }
+    .polaroid-frame.dragover {
+      transform: rotate(0deg) translateY(-4px) scale(1.02) !important;
+      box-shadow: 0 22px 46px rgba(240, 109, 67, 0.24);
+    }
+    .polaroid-frame input { display: none; }
+
+    .photo-window {
+      width: 100%; aspect-ratio: 1 / 1;
+      border-radius: 18px;
+      background: var(--soft);
+      border: 2px dashed rgba(240, 109, 67, 0.32);
+      overflow: hidden;
+      display: flex; align-items: center; justify-content: center;
+      position: relative;
+    }
+    .photo-window.has-img { border-style: solid; border-color: var(--line); }
+    .photo-window img.main-photo {
+      width: 100%; height: 100%; object-fit: cover;
+      transition: transform 0.45s ease;
+    }
+    .polaroid-frame:hover .photo-window img.main-photo { transform: scale(1.04); }
+    .photo-window img.heatmap-overlay {
+      position: absolute; inset: 0; width: 100%; height: 100%;
+      object-fit: cover; pointer-events: none;
+      opacity: 0; transition: opacity 0.35s ease;
+      mix-blend-mode: normal;
+    }
+    .photo-window.show-heatmap img.heatmap-overlay { opacity: 1; }
+    .photo-window video { width: 100%; height: 100%; object-fit: cover; transform: scaleX(-1); }
+
+    .scan-beam {
+      position: absolute; left: 0; right: 0; height: 4px;
+      background: linear-gradient(90deg, transparent, #ff7e54, #ffd166, transparent);
+      box-shadow: 0 0 18px #ff7e54; top: 0; display: none;
+      animation: scanSweep 1.05s ease-in-out infinite; z-index: 4;
+    }
+    .photo-window.scanning .scan-beam { display: block; }
+    @keyframes scanSweep {
+      0% { top: 5%; opacity: 0.3; }
+      50% { top: 92%; opacity: 1; }
+      100% { top: 5%; opacity: 0.3; }
+    }
+    .empty-prompt { text-align: center; padding: 20px; color: var(--muted); font-size: 13.5px; line-height: 1.75; }
+    .empty-emoji { font-size: 46px; display: block; margin-bottom: 8px; animation: bob 2.8s ease-in-out infinite; }
+    @keyframes bob { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-6px); } }
+
+    .polaroid-caption {
+      margin-top: 14px; display: flex; align-items: center; justify-content: space-between;
+      gap: 8px; font-size: 12.5px; color: var(--muted);
+    }
+    .mini-pill {
+      padding: 4px 10px; border-radius: 999px;
+      background: var(--soft); border: 1px solid var(--line);
+      font-size: 11.5px; font-weight: 600; color: var(--ink-2); flex-shrink: 0;
+    }
+
+    .stage-tools {
+      display: flex; gap: 8px; margin-top: 14px; flex-wrap: wrap; justify-content: center;
+    }
+    .tool-chip {
+      border: 1px solid var(--line); background: var(--card-solid); color: var(--ink-2);
+      border-radius: 999px; padding: 7px 13px; font-size: 12px; font-weight: 700;
+      cursor: pointer; display: inline-flex; align-items: center; gap: 5px;
+      box-shadow: 0 4px 12px rgba(92, 64, 40, 0.06);
+      transition: all 0.2s cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+    .tool-chip:hover { border-color: var(--accent); color: var(--accent); transform: translateY(-2px); }
+    .tool-chip.active-on {
+      background: linear-gradient(135deg, #ff7e54, #f59e0b);
+      color: #fff; border-color: transparent;
+      box-shadow: 0 6px 14px rgba(240, 109, 67, 0.3);
+    }
+
+    /* 历史/批量胶片条 */
+    .filmstrip { width: 100%; margin-top: 18px; display: none; }
+    .filmstrip-title { font-size: 12px; font-weight: 700; color: var(--muted); margin-bottom: 8px; text-align: center; }
+    .filmstrip-row { display: flex; gap: 10px; overflow-x: auto; padding: 4px 2px 6px; justify-content: flex-start; }
+    .film-card {
+      flex: 0 0 auto; background: var(--card-solid); border: 1px solid var(--line);
+      border-radius: 14px; padding: 5px 10px 5px 5px;
+      display: flex; align-items: center; gap: 8px; cursor: pointer;
+      transition: transform 0.22s cubic-bezier(0.34, 1.56, 0.64, 1), border-color 0.2s;
+    }
+    .film-card:hover { transform: translateY(-3px) scale(1.03); border-color: var(--accent); }
+    .film-card img { width: 36px; height: 36px; border-radius: 10px; object-fit: cover; }
+    .film-card b { display: block; font-size: 12px; }
+    .film-card small { display: block; font-size: 10.5px; color: var(--muted); }
+
+    /* 右侧结果卡片 */
+    .result-shell { display: flex; flex-direction: column; justify-content: space-between; gap: 18px; position: relative; overflow: hidden; }
+    .confetti-layer { position: absolute; inset: 0; pointer-events: none; overflow: hidden; }
+    .spark { position: absolute; width: 8px; height: 8px; border-radius: 50%; animation: burst 0.9s cubic-bezier(.15,.85,.35,1) forwards; }
+    @keyframes burst {
+      0% { transform: translate(0, 0) scale(1); opacity: 1; }
+      100% { transform: translate(var(--dx), var(--dy)) scale(0.2); opacity: 0; }
+    }
+
+    .result-banner {
+      background: linear-gradient(135deg, var(--accent-soft), rgba(245, 158, 11, 0.09));
+      border: 1px solid rgba(240, 109, 67, 0.18);
+      border-radius: 22px; padding: 22px; min-height: 174px;
+      display: flex; align-items: center; justify-content: center;
+    }
+    .result-idle { text-align: center; color: var(--muted); font-size: 14px; line-height: 1.85; }
+    .result-content { width: 100%; display: flex; align-items: center; justify-content: space-between; gap: 18px; }
+    @media (max-width: 520px) { .result-content { flex-direction: column; text-align: center; } }
+
+    .breed-vibe {
+      display: inline-flex; align-items: center; gap: 6px;
+      padding: 4px 12px; border-radius: 999px;
+      background: var(--card-solid); border: 1px solid var(--line);
+      font-size: 12px; font-weight: 700; color: var(--accent); margin-bottom: 8px;
+    }
+    .breed-name { font-size: 32px; font-weight: 900; line-height: 1.15; letter-spacing: 0.4px; }
+    .breed-en { font-size: 13px; color: var(--muted); font-weight: 600; margin-left: 8px; }
+    .breed-desc { margin-top: 8px; font-size: 13px; color: var(--ink-2); line-height: 1.6; }
+    .cue-line {
+      margin-top: 7px; font-size: 12px; font-weight: 600; color: var(--accent);
+    }
+    .tags-row { display: flex; gap: 7px; flex-wrap: wrap; margin-top: 10px; }
+    .tag { font-size: 11.5px; font-weight: 700; padding: 4px 10px; border-radius: 999px; }
+    .tag-soft { background: var(--card-solid); color: var(--muted); border: 1px solid var(--line); }
+    .tag-ok { background: var(--mint-soft); color: var(--mint); }
+    .tag-warn { background: var(--warn-soft); color: var(--warn); }
+    .tag-bad { background: var(--rose-soft); color: var(--rose); }
+
+    .traits-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-top: 14px; }
+    .trait-box { background: var(--card-solid); border: 1px solid var(--line); border-radius: 13px; padding: 8px 10px; text-align: center; }
+    .trait-box span { display: block; font-size: 11px; color: var(--muted); }
+    .trait-dots { margin-top: 4px; font-size: 11px; letter-spacing: 2px; color: var(--accent); }
+
+    .ring-wrap { position: relative; width: 108px; height: 108px; flex-shrink: 0; }
+    .ring-wrap svg { width: 108px; height: 108px; transform: rotate(-90deg); }
+    .ring-bg { fill: none; stroke: var(--line); stroke-width: 9; }
+    .ring-fg {
+      fill: none; stroke: url(#sunsetGrad); stroke-width: 9; stroke-linecap: round;
+      transition: stroke-dashoffset 0.65s cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+    .ring-center { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; }
+    .ring-center b { font-size: 18px; font-weight: 900; }
+    .ring-center span { font-size: 10.5px; color: var(--muted); }
+
+    .section-label { display: flex; justify-content: space-between; align-items: center; font-size: 12.5px; font-weight: 700; color: var(--muted); margin-bottom: 10px; }
+    .prob-stack { display: flex; flex-direction: column; gap: 11px; }
+    .prob-item { display: flex; flex-direction: column; gap: 5px; }
+    .prob-top { display: flex; justify-content: space-between; align-items: center; font-size: 13.5px; }
+    .prob-left { display: flex; align-items: center; gap: 8px; }
+    .medal {
+      width: 22px; height: 22px; border-radius: 50%;
+      display: grid; place-items: center; font-size: 11.5px; font-weight: 800;
+      background: var(--soft); color: var(--muted);
+    }
+    .prob-item:first-child .medal { background: linear-gradient(135deg, #ff7e54, #f59e0b); color: #fff; }
+    .bar-bg { height: 11px; border-radius: 999px; background: var(--soft); overflow: hidden; }
+    .bar-fg {
+      height: 100%; border-radius: 999px; width: 0%;
+      background: linear-gradient(90deg, #ff7e54, #ffb649);
+      transition: width 0.55s cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+    .prob-item:not(:first-child) .bar-fg { background: linear-gradient(90deg, #d6c8ba, #e7ddd3); }
+    [data-theme="dark"] .prob-item:not(:first-child) .bar-fg { background: linear-gradient(90deg, #574b42, #716358); }
+
+    /* 拍立得画廊 + 错峰发牌动效 */
+    .gallery-card { margin-top: 26px; }
+    .gallery-head { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 12px; margin-bottom: 16px; }
+    .gallery-head h2 { margin: 0; font-size: 19px; font-weight: 800; }
+    .btn-warm {
+      border: none; border-radius: 999px; padding: 9px 18px;
+      font-size: 13px; font-weight: 700; color: #fff;
+      background: linear-gradient(135deg, #ff7e54, #f59e0b);
+      box-shadow: 0 8px 18px rgba(240, 109, 67, 0.28);
+      cursor: pointer; transition: transform 0.22s cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+    .btn-warm:hover { transform: translateY(-2px) scale(1.03); }
+
+    .chips { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 18px; }
+    .chip {
+      border: 1px solid var(--line); background: var(--soft); color: var(--ink-2);
+      border-radius: 999px; padding: 6px 14px; font-size: 12.5px; font-weight: 700;
+      cursor: pointer; transition: all 0.22s cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+    .chip:hover { transform: translateY(-2px); border-color: var(--accent); color: var(--accent); }
+    .chip.active { background: var(--ink); color: var(--bg); border-color: var(--ink); box-shadow: 0 6px 14px rgba(43, 33, 26, 0.2); }
+
+    .polaroid-grid {
+      display: grid; grid-template-columns: repeat(auto-fill, minmax(146px, 1fr));
+      gap: 18px; padding: 6px 2px;
+    }
+    .mini-polaroid {
+      background: var(--card-solid); border: 1px solid var(--line);
+      border-radius: 16px; padding: 8px 8px 12px;
+      box-shadow: 0 8px 20px rgba(72, 48, 28, 0.08);
+      cursor: pointer; text-align: center;
+      opacity: 0;
+      animation: dealCard 0.42s cubic-bezier(0.34, 1.56, 0.64, 1) forwards;
+      transition: transform 0.3s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.25s ease;
+    }
+    @keyframes dealCard {
+      from { opacity: 0; transform: translateY(18px) scale(0.92); }
+      to { opacity: 1; transform: translateY(0) scale(1) rotate(var(--tilt, 0deg)); }
+    }
+    .mini-polaroid:hover {
+      transform: rotate(0deg) translateY(-6px) scale(1.06) !important;
+      box-shadow: 0 18px 34px rgba(240, 109, 67, 0.22);
+      z-index: 5;
+    }
+    .mini-polaroid img { width: 100%; aspect-ratio: 1 / 1; object-fit: cover; border-radius: 11px; display: block; margin-bottom: 8px; }
+    .mini-polaroid b { display: block; font-size: 13px; color: var(--ink); }
+    .mini-polaroid small { display: block; font-size: 11px; color: var(--muted); margin-top: 1px; }
+
+    /* 犬种杂志图鉴网格 */
+    .dex-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(265px, 1fr));
+      gap: 20px;
+    }
+    .dex-card {
+      background: var(--card);
+      backdrop-filter: blur(16px);
+      border: 1px solid var(--line);
+      border-radius: 24px;
+      overflow: hidden;
+      box-shadow: var(--shadow);
+      display: flex;
+      flex-direction: column;
+      transition: transform 0.28s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.25s ease;
+    }
+    .dex-card:hover { transform: translateY(-5px); box-shadow: 0 22px 44px rgba(240, 109, 67, 0.16); }
+    .dex-cover { position: relative; aspect-ratio: 4 / 3; overflow: hidden; background: var(--soft); }
+    .dex-cover img { width: 100%; height: 100%; object-fit: cover; transition: transform 0.45s ease; }
+    .dex-card:hover .dex-cover img { transform: scale(1.06); }
+    .dex-acc {
+      position: absolute; top: 12px; right: 12px;
+      background: rgba(24, 20, 18, 0.72); color: #fff;
+      backdrop-filter: blur(8px);
+      font-size: 11.5px; font-weight: 700; padding: 4px 10px; border-radius: 999px;
+    }
+    .dex-body { padding: 16px 18px 18px; flex: 1; display: flex; flex-direction: column; justify-content: space-between; gap: 10px; }
+    .dex-title { font-size: 19px; font-weight: 800; display: flex; align-items: baseline; gap: 6px; }
+    .dex-title small { font-size: 12px; color: var(--muted); font-weight: 600; }
+    .dex-cue { font-size: 12px; color: var(--accent); font-weight: 600; line-height: 1.5; }
+    .dex-desc { font-size: 12.5px; color: var(--ink-2); line-height: 1.6; }
+    .dex-foot { display: flex; justify-content: space-between; align-items: center; padding-top: 8px; border-top: 1px solid var(--line); }
+
+    /* 评估面板 */
+    .eval-layout { display: grid; grid-template-columns: 0.95fr 1.4fr; gap: 22px; }
+    @media (max-width: 960px) { .eval-layout { grid-template-columns: 1fr; } }
+    .cm-wrap { overflow-x: auto; }
+    table.cm { width: 100%; border-collapse: separate; border-spacing: 4px; font-size: 12px; text-align: center; }
+    table.cm th { color: var(--muted); font-weight: 700; padding: 6px 4px; font-size: 11.5px; }
+    table.cm td { border-radius: 9px; padding: 8px 4px; min-width: 44px; font-weight: 800; transition: transform 0.16s cubic-bezier(0.34, 1.56, 0.64, 1); }
+    table.cm td:hover { transform: scale(1.12); }
+
+    /* 热力图透明度微调 + 全屏灯箱 + 人机猜狗 PK + PCA 散点图 */
+    .hm-slider-wrap {
+      display: none;
+      align-items: center;
+      gap: 8px;
+      margin-top: 10px;
+      background: var(--card-solid);
+      border: 1px solid var(--line);
+      border-radius: 999px;
+      padding: 5px 14px;
+      font-size: 11.5px;
+      font-weight: 700;
+      color: var(--ink-2);
+    }
+    .hm-slider-wrap.show { display: inline-flex; }
+    .hm-slider-wrap input[type="range"] { width: 110px; accent-color: var(--accent); cursor: pointer; }
+
+    .lightbox {
+      position: fixed; inset: 0; z-index: 120;
+      background: rgba(18, 14, 12, 0.78);
+      backdrop-filter: blur(12px);
+      display: none; align-items: center; justify-content: center;
+      padding: 24px;
+    }
+    .lightbox.open { display: flex; animation: panelIn 0.22s ease; }
+    .lightbox-box {
+      position: relative;
+      max-width: min(560px, 92vw);
+      width: 100%;
+      background: var(--card-solid);
+      border-radius: 24px;
+      padding: 16px;
+      box-shadow: 0 28px 64px rgba(0,0,0,0.45);
+    }
+    .lightbox-img-wrap {
+      position: relative; width: 100%; aspect-ratio: 1 / 1;
+      border-radius: 16px; overflow: hidden; background: var(--soft);
+    }
+    .lightbox-img-wrap img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+    .lightbox-close {
+      position: absolute; top: -14px; right: -14px;
+      width: 36px; height: 36px; border-radius: 50%;
+      border: none; background: var(--ink); color: var(--bg);
+      font-size: 18px; font-weight: 800; cursor: pointer;
+      box-shadow: 0 6px 16px rgba(0,0,0,0.3);
+    }
+
+    /* 人机猜狗 PK 竞技场 */
+    .pk-wrap { max-width: 860px; margin: 0 auto; }
+    .pk-scorebar {
+      display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; margin-bottom: 20px;
+    }
+    .pk-stat {
+      background: var(--card); border: 1px solid var(--line); border-radius: 20px;
+      padding: 14px 18px; text-align: center; box-shadow: var(--shadow);
+    }
+    .pk-stat span { display: block; font-size: 12px; color: var(--muted); font-weight: 700; }
+    .pk-stat b { display: block; font-size: 26px; font-weight: 900; margin-top: 2px; color: var(--accent); }
+    .pk-stage {
+      display: grid; grid-template-columns: 0.95fr 1.05fr; gap: 24px; align-items: center;
+    }
+    @media (max-width: 760px) { .pk-stage { grid-template-columns: 1fr; } }
+    .pk-photo {
+      width: 100%; aspect-ratio: 1 / 1; border-radius: 22px; overflow: hidden;
+      border: 6px solid var(--card-solid); box-shadow: var(--polaroid-shadow);
+      background: var(--soft);
+    }
+    .pk-photo img { width: 100%; height: 100%; object-fit: cover; display: block; }
+    .pk-options { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 14px; }
+    .pk-opt {
+      border: 2px solid var(--line); background: var(--card-solid); color: var(--ink);
+      border-radius: 16px; padding: 14px 12px; font-size: 15px; font-weight: 800;
+      cursor: pointer; transition: all 0.2s cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+    .pk-opt:hover:not(:disabled) { border-color: var(--accent); transform: translateY(-2px); color: var(--accent); }
+    .pk-opt.correct { background: var(--mint-soft); border-color: var(--mint); color: var(--mint); }
+    .pk-opt.wrong { background: var(--rose-soft); border-color: var(--rose); color: var(--rose); }
+    .pk-verdict {
+      margin-top: 16px; padding: 14px 16px; border-radius: 16px;
+      background: var(--soft); border: 1px solid var(--line);
+      font-size: 13.5px; line-height: 1.7; display: none;
+    }
+
+    /* 2D PCA 特征空间散点图 */
+    .pca-card { margin-top: 22px; }
+    .pca-stage {
+      position: relative; width: 100%; height: 390px;
+      border-radius: 18px; background: var(--soft); border: 1px solid var(--line);
+      overflow: hidden;
+    }
+    .pca-stage canvas { width: 100%; height: 100%; display: block; cursor: crosshair; }
+    .pca-tip {
+      position: absolute; pointer-events: none; z-index: 10;
+      background: var(--card-solid); border: 1px solid var(--line);
+      border-radius: 14px; padding: 8px 11px;
+      box-shadow: 0 12px 28px rgba(43, 33, 26, 0.18);
+      display: none; align-items: center; gap: 10px;
+      font-size: 12px;
+    }
+    .pca-tip img { width: 46px; height: 46px; border-radius: 9px; object-fit: cover; }
+    .pca-legend {
+      display: flex; flex-wrap: wrap; gap: 10px; margin-top: 12px; justify-content: center;
+    }
+    .pca-leg-item {
+      display: inline-flex; align-items: center; gap: 5px;
+      font-size: 12px; font-weight: 700; color: var(--ink-2);
+    }
+    .pca-leg-dot { width: 10px; height: 10px; border-radius: 50%; display: inline-block; }
+
+    /* 误判案例解剖台 + 双图余弦相似度弹窗 */
+    .err-grid {
+      display: grid; grid-template-columns: repeat(auto-fill, minmax(186px, 1fr));
+      gap: 14px;
+    }
+    .err-card {
+      background: var(--card-solid); border: 1px solid rgba(217, 70, 98, 0.26);
+      border-radius: 16px; padding: 10px; cursor: pointer;
+      transition: transform 0.22s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.2s;
+    }
+    .err-card:hover { transform: translateY(-4px); box-shadow: 0 14px 28px rgba(217, 70, 98, 0.16); }
+    .err-card img { width: 100%; aspect-ratio: 1 / 1; object-fit: cover; border-radius: 11px; margin-bottom: 8px; display: block; }
+    .err-meta { font-size: 12px; line-height: 1.55; }
+
+    .compare-box {
+      max-width: min(760px, 94vw);
+      width: 100%;
+      background: var(--card-solid);
+      border: 1px solid var(--line);
+      border-radius: 26px;
+      padding: 24px;
+      box-shadow: 0 28px 64px rgba(0, 0, 0, 0.42);
+      position: relative;
+    }
+    .compare-grid {
+      display: grid; grid-template-columns: 1fr 1fr; gap: 18px; margin-top: 14px;
+    }
+    @media (max-width: 640px) { .compare-grid { grid-template-columns: 1fr; } }
+    .cmp-slot {
+      border: 2px dashed var(--line); border-radius: 18px; padding: 12px;
+      background: var(--soft); text-align: center; cursor: pointer;
+      transition: border-color 0.2s ease;
+    }
+    .cmp-slot:hover { border-color: var(--accent); }
+    .cmp-slot img { width: 100%; aspect-ratio: 1 / 1; object-fit: cover; border-radius: 13px; display: block; margin-bottom: 8px; }
+    .cmp-res {
+      margin-top: 16px; padding: 16px 18px; border-radius: 18px;
+      background: linear-gradient(135deg, var(--accent-soft), rgba(245, 158, 11, 0.08));
+      border: 1px solid var(--line); text-align: center;
+    }
+    .cmp-score { font-size: 32px; font-weight: 900; color: var(--accent); line-height: 1.2; }
+
+    /* Toast */
+    .toast {
+      position: fixed; bottom: 26px; left: 50%;
+      transform: translateX(-50%) translateY(24px);
+      background: var(--ink); color: var(--bg);
+      padding: 11px 20px; border-radius: 999px;
+      font-size: 13px; font-weight: 700;
+      box-shadow: 0 12px 30px rgba(43, 33, 26, 0.25);
+      opacity: 0; pointer-events: none;
+      transition: all 0.3s cubic-bezier(0.34, 1.56, 0.64, 1); z-index: 99;
+    }
+    .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+  </style>
+  <script src="https://cdn.jsdelivr.net/npm/onnxruntime-web@1.20.1/dist/ort.min.js"></script>
+</head>
+<body>
+  <div class="ambient" aria-hidden="true">
+    <div class="blob b1"></div>
+    <div class="blob b2"></div>
+    <div class="blob b3"></div>
+    <div class="blob b4"></div>
+  </div>
+  <div class="paper-grain" aria-hidden="true"></div>
+
+  <div class="page">
+    <nav class="nav">
+      <div class="logo">
+        <div class="logo-badge">🐾</div>
+        <div>
+          <b>毛孩子图鉴</b>
+          <small>ResNet18 视觉识别实验室</small>
+        </div>
+      </div>
+
+      <div class="nav-switch">
+        <button class="tab-btn active" data-tab="detect">📸 拍照识犬</button>
+        <button class="tab-btn" data-tab="pk">🎮 人机猜狗 PK</button>
+        <button class="tab-btn" data-tab="dex">📖 犬种图鉴</button>
+        <button class="tab-btn" data-tab="eval">🏆 成绩单 &amp; 特征空间</button>
+      </div>
+
+      <div class="nav-right">
+        <button class="tool-chip" id="btnOpenCompare" style="padding:6px 12px;">⚖️ 双图对比</button>
+        <span class="acc-pill">实测 96.67% (290/300)</span>
+        <button class="theme-btn" id="btnSound" title="开启 / 静音轻音效">🔊</button>
+        <button class="theme-btn" id="btnTheme" title="切换 4 套主题皮肤（奶油/抹茶/极光/暖夜）">🍑</button>
+      </div>
+    </nav>
+
+    <header class="hero">
+      <div class="hero-eyebrow">✨ 第六次课程任务 · 10 大热门犬种 · 600 张真实自然照片（5:5 划分）</div>
+      <h1>丢一张狗狗照片进来，看 AI 怎么认出它</h1>
+      <p>支持点击选图、<strong>一次拖入多张批量识别</strong>、<strong>Ctrl + V</strong> 粘贴网图、摄像头现场抓拍，还能一键开启 <strong>AI 视线热力图</strong> 查看模型关注的五官区域。</p>
+    </header>
+
+    <div class="marquee-wrap">
+      <div class="marquee-track" id="marqueeTrack"></div>
+    </div>
+
+    <!-- 视图 1：拍照识犬 -->
+    <div class="panel active" id="panel-detect">
+      <div class="studio">
+        <section class="glass-card polaroid-stage">
+          <div class="polaroid-frame" id="dropzone">
+            <div class="polaroid-sheen"></div>
+            <input type="file" id="fileInput" accept="image/*" multiple />
+            <div class="photo-window" id="previewBox">
+              <div class="scan-beam"></div>
+              <div class="empty-prompt">
+                <span class="empty-emoji">🐶</span>
+                点我选图 / 拖入单张或多张照片<br/>
+                或者直接按 <strong>Ctrl + V</strong> 粘贴
+              </div>
+            </div>
+            <div class="polaroid-caption">
+              <span id="photoCaption">等待一张可爱的狗狗照片...</span>
+              <span class="mini-pill">换图</span>
+            </div>
+          </div>
+
+          <div class="stage-tools">
+            <button class="tool-chip" id="btnCam">📷 摄像头拍犬</button>
+            <button class="tool-chip active-on" id="btnSnap" style="display:none;">✨ 咔嚓识别</button>
+            <button class="tool-chip" id="btnHeatmap" style="display:none;">🔥 AI 视线热力图</button>
+            <button class="tool-chip" id="btnZoom" style="display:none;">🔎 放大看图</button>
+            <button class="tool-chip" id="btnSaveCard" style="display:none;">🎴 保存拍立得卡</button>
+          </div>
+          <div class="hm-slider-wrap" id="hmSliderWrap">
+            <span>热力图强度</span>
+            <input type="range" id="hmSlider" min="15" max="100" value="85" />
+            <span id="hmVal">85%</span>
+          </div>
+
+          <div class="filmstrip" id="historyWrap">
+            <div class="filmstrip-title">最近识别 / 批量队列（点击回看）</div>
+            <div class="filmstrip-row" id="historyList"></div>
+          </div>
+        </section>
+
+        <section class="glass-card result-shell">
+          <div class="confetti-layer" id="confettiLayer"></div>
+
+          <div class="result-banner" id="resultMain">
+            <div class="result-idle">
+              左边放一张狗狗照片，或在下方拍立得画廊里随便点一只<br/>
+              马上告诉你它是哪种毛孩子，还能查看 <strong>AI 视线热力图</strong> ✨
+            </div>
+          </div>
+
+          <div>
+            <div class="section-label">
+              <span>最有可能的 5 个犬种</span>
+              <span>ResNet18 深度视觉特征</span>
+            </div>
+            <div class="prob-stack" id="probList"></div>
+          </div>
+        </section>
+      </div>
+
+      <section class="glass-card gallery-card" id="gallerySection">
+        <div class="gallery-head">
+          <h2>📸 真实测试集拍立得画廊</h2>
+          <button class="btn-warm" id="btnRefresh">🎲 换一批毛孩子</button>
+        </div>
+        <div class="chips" id="breedChips"></div>
+        <div class="polaroid-grid" id="samplesGrid"></div>
+      </section>
+    </div>
+
+    <!-- 视图 2：人机猜狗 PK 挑战 -->
+    <div class="panel" id="panel-pk">
+      <div class="pk-wrap">
+        <div class="pk-scorebar">
+          <div class="pk-stat"><span>🧑 人类得分</span><b id="pkHumanScore">0</b></div>
+          <div class="pk-stat"><span>🤖 ResNet18 得分</span><b id="pkAiScore">0</b></div>
+          <div class="pk-stat"><span>🔥 当前连胜 / 回合</span><b id="pkStreak">0 / 0</b></div>
+        </div>
+        <section class="glass-card">
+          <div class="pk-stage">
+            <div class="pk-photo"><img id="pkImg" src="" alt="神秘狗狗" /></div>
+            <div>
+              <div class="breed-vibe">🎮 看图盲猜 · 4 选 1 挑战</div>
+              <h2 style="margin:4px 0 6px;font-size:22px;">这只毛孩子是什么犬种？</h2>
+              <p style="margin:0;font-size:13px;color:var(--muted);">从下面 4 个犬种里选出你的答案，看看你和 ResNet18 谁更懂狗！</p>
+              <div class="pk-options" id="pkOptions"></div>
+              <div class="pk-verdict" id="pkVerdict"></div>
+              <div style="margin-top:16px;display:flex;gap:10px;flex-wrap:wrap;">
+                <button class="btn-warm" id="btnPkNext">🎲 下一题</button>
+                <button class="tool-chip" id="btnPkInspect" style="display:none;">🔥 查看 AI 热力图分析</button>
+              </div>
+            </div>
+          </div>
+        </section>
+      </div>
+    </div>
+
+    <!-- 视图 3：10 大犬种杂志图鉴 -->
+    <div class="panel" id="panel-dex">
+      <div class="dex-grid" id="dexGrid"></div>
+    </div>
+
+    <!-- 视图 4：成绩单 & 混淆矩阵 & 2D 特征空间 -->
+    <div class="panel" id="panel-eval">
+      <div class="eval-layout">
+        <section class="glass-card">
+          <div class="gallery-head">
+            <h2>🏆 10 种犬种各自测试精度</h2>
+          </div>
+          <div class="prob-stack" id="evalPerClass"></div>
+        </section>
+        <section class="glass-card">
+          <div class="gallery-head">
+            <h2>🎨 10 × 10 热力混淆矩阵</h2>
+          </div>
+          <div class="cm-wrap" id="cmWrap"></div>
+        </section>
+      </div>
+
+      <section class="glass-card pca-card">
+        <div class="gallery-head">
+          <div>
+            <h2>🌌 300 张测试照片 · 2D 深度特征聚类空间（PCA 降维）</h2>
+            <p style="margin:4px 0 0;font-size:12.5px;color:var(--muted);" id="pcaSubtitle">
+              每个圆点代表 1 张真实狗狗照片的 ResNet18 512 维特征投影，同类狗狗自然聚成簇；悬停看照片，点击任意圆点直接跳转识别！
+            </p>
+          </div>
+        </div>
+        <div class="pca-stage" id="pcaStage">
+          <canvas id="pcaCanvas"></canvas>
+          <div class="pca-tip" id="pcaTip"></div>
+        </div>
+        <div class="pca-legend" id="pcaLegend"></div>
+      </section>
+      <section class="glass-card pca-card">
+        <div class="gallery-head">
+          <div>
+            <h2>🔬 误判边缘案例解剖台（点击即刻打开 AI 视线热力图）</h2>
+            <p style="margin:4px 0 0;font-size:12.5px;color:var(--muted);">
+              300 张真实测试照片中仅有的少数误判样本，直观分析相近犬种的视觉混淆原因。
+            </p>
+          </div>
+        </div>
+        <div class="err-grid" id="errGrid"></div>
+      </section>
+    </div>
+  </div>
+
+  <!-- 双图余弦相似度对比弹窗 -->
+  <div class="lightbox" id="compareModal">
+    <div class="compare-box">
+      <button class="lightbox-close" id="btnCmpClose">×</button>
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;">
+        <div>
+          <h2 style="margin:0;font-size:19px;">⚖️ 双图深度特征相似度对比</h2>
+          <p style="margin:4px 0 0;font-size:12.5px;color:var(--muted);">对比任意两张狗狗照片在 ResNet18 512 维特征空间中的余弦相似度</p>
+        </div>
+        <button class="btn-warm" id="btnCmpRandom" style="padding:7px 14px;font-size:12px;">🎲 随机挑两只比一比</button>
+      </div>
+      <div class="compare-grid">
+        <div class="cmp-slot" id="cmpSlotA">
+          <input type="file" id="cmpFileA" accept="image/*" style="display:none;" />
+          <div id="cmpViewA" style="padding:36px 10px;color:var(--muted);font-size:13px;">点击上传狗狗 A 照片</div>
+          <b id="cmpLabelA">待选择</b>
+        </div>
+        <div class="cmp-slot" id="cmpSlotB">
+          <input type="file" id="cmpFileB" accept="image/*" style="display:none;" />
+          <div id="cmpViewB" style="padding:36px 10px;color:var(--muted);font-size:13px;">点击上传狗狗 B 照片</div>
+          <b id="cmpLabelB">待选择</b>
+        </div>
+      </div>
+      <div class="cmp-res" id="cmpResult">
+        <div style="color:var(--muted);font-size:13.5px;">选择或随机抽取两张狗狗照片，立即计算 512 维特征余弦相似度 ✨</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="lightbox" id="lightbox">
+    <div class="lightbox-box">
+      <button class="lightbox-close" id="btnLbClose">×</button>
+      <div class="lightbox-img-wrap">
+        <img id="lbPhoto" src="" alt="放大预览" />
+        <img id="lbHeat" src="" alt="热力图" style="display:none;" />
+      </div>
+      <div style="margin-top:12px;display:flex;justify-content:space-between;align-items:center;font-size:13px;color:var(--muted);">
+        <span id="lbCaption"></span>
+        <span style="font-size:12px;">点击空白处关闭</span>
+      </div>
+      <section class="glass-card pca-card">
+        <div class="gallery-head">
+          <div>
+            <h2>🔬 误判边缘案例解剖台（点击即刻打开 AI 视线热力图）</h2>
+            <p style="margin:4px 0 0;font-size:12.5px;color:var(--muted);">
+              300 张真实测试照片中仅有的少数误判样本，直观分析相近犬种的视觉混淆原因。
+            </p>
+          </div>
+        </div>
+        <div class="err-grid" id="errGrid"></div>
+      </section>
+    </div>
+  </div>
+
+  <!-- 双图余弦相似度对比弹窗 -->
+  <div class="lightbox" id="compareModal">
+    <div class="compare-box">
+      <button class="lightbox-close" id="btnCmpClose">×</button>
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;">
+        <div>
+          <h2 style="margin:0;font-size:19px;">⚖️ 双图深度特征相似度对比</h2>
+          <p style="margin:4px 0 0;font-size:12.5px;color:var(--muted);">对比任意两张狗狗照片在 ResNet18 512 维特征空间中的余弦相似度</p>
+        </div>
+        <button class="btn-warm" id="btnCmpRandom" style="padding:7px 14px;font-size:12px;">🎲 随机挑两只比一比</button>
+      </div>
+      <div class="compare-grid">
+        <div class="cmp-slot" id="cmpSlotA">
+          <input type="file" id="cmpFileA" accept="image/*" style="display:none;" />
+          <div id="cmpViewA" style="padding:36px 10px;color:var(--muted);font-size:13px;">点击上传狗狗 A 照片</div>
+          <b id="cmpLabelA">待选择</b>
+        </div>
+        <div class="cmp-slot" id="cmpSlotB">
+          <input type="file" id="cmpFileB" accept="image/*" style="display:none;" />
+          <div id="cmpViewB" style="padding:36px 10px;color:var(--muted);font-size:13px;">点击上传狗狗 B 照片</div>
+          <b id="cmpLabelB">待选择</b>
+        </div>
+      </div>
+      <div class="cmp-res" id="cmpResult">
+        <div style="color:var(--muted);font-size:13.5px;">选择或随机抽取两张狗狗照片，立即计算 512 维特征余弦相似度 ✨</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast" id="toast"></div>
+
+  <script>
+
+    // ================= GitHub Pages 纯前端浏览器 ONNX 推理引擎 =================
+    const _REAL_FETCH = window.fetch.bind(window);
+    let _ortSessionPromise = null;
+    let _staticCache = {};
+
+    async function _loadStaticJson(name) {
+      if (!_staticCache[name]) {
+        const r = await _REAL_FETCH(`data/${name}.json`);
+        _staticCache[name] = await r.json();
+      }
+      return _staticCache[name];
+    }
+
+    async function _getOrtSession() {
+      if (!_ortSessionPromise) {
+        if (typeof showToast === "function") showToast("⏳ 首次加载浏览器 AI 模型（约 42MB），加载后永久本地缓存...");
+        ort.env.wasm.wasmPaths = "https://cdn.jsdelivr.net/npm/onnxruntime-web@1.20.1/dist/";
+        ort.env.wasm.numThreads = 1;
+        _ortSessionPromise = ort.InferenceSession.create("model/dog_resnet18.onnx", {
+          executionProviders: ["wasm"]
+        }).then(sess => {
+          if (typeof showToast === "function") showToast("✨ ResNet18 浏览器模型加载完成！可直接离线识别");
+          return sess;
+        });
+      }
+      return _ortSessionPromise;
+    }
+
+    function _loadImgElement(src) {
+      return new Promise((resolve, reject) => {
+        const img = new Image();
+        img.crossOrigin = "anonymous";
+        img.onload = () => resolve(img);
+        img.onerror = () => reject(new Error("图片加载失败"));
+        img.src = src;
+      });
+    }
+
+    function _imageToTensor(img) {
+      // 模拟 torchvision ResNet18_Weights.DEFAULT: Resize(256) + CenterCrop(224) + ImageNet Normalize
+      const c = document.createElement("canvas");
+      c.width = 224; c.height = 224;
+      const ctx = c.getContext("2d");
+      const s = Math.min(img.width, img.height);
+      const sx = (img.width - s) / 2;
+      const sy = (img.height - s) / 2;
+      ctx.drawImage(img, sx, sy, s, s, 0, 0, 224, 224);
+      const { data } = ctx.getImageData(0, 0, 224, 224);
+      const mean = [0.485, 0.456, 0.406];
+      const std = [0.229, 0.224, 0.225];
+      const arr = new Float32Array(3 * 224 * 224);
+      const area = 224 * 224;
+      for (let i = 0; i < area; i++) {
+        arr[i] = (data[i * 4] / 255 - mean[0]) / std[0];
+        arr[area + i] = (data[i * 4 + 1] / 255 - mean[1]) / std[1];
+        arr[2 * area + i] = (data[i * 4 + 2] / 255 - mean[2]) / std[2];
+      }
+      return new ort.Tensor("float32", arr, [1, 3, 224, 224]);
+    }
+
+    function _softmax(arr) {
+      const m = Math.max(...arr);
+      const exps = arr.map(v => Math.exp(v - m));
+      const sum = exps.reduce((a, b) => a + b, 0);
+      return exps.map(v => v / sum);
+    }
+
+    function _camToDataUrl(cam7x7) {
+      let minV = Infinity, maxV = -Infinity;
+      for (let i = 0; i < 49; i++) {
+        if (cam7x7[i] < minV) minV = cam7x7[i];
+        if (cam7x7[i] > maxV) maxV = cam7x7[i];
+      }
+      const span = maxV - minV;
+      const small = document.createElement("canvas");
+      small.width = 7; small.height = 7;
+      const sctx = small.getContext("2d");
+      const id = sctx.createImageData(7, 7);
+      for (let i = 0; i < 49; i++) {
+        const norm = span > 1e-6 ? (cam7x7[i] - minV) / span : 0;
+        const v = Math.pow(Math.max(0, Math.min(1, (norm - 0.18) / 0.82)), 1.15);
+        const r = v < 0.5 ? 255 : 255 - (v - 0.5) * 2 * 30;
+        const g = v < 0.5 ? 215 - (v * 2) * 108 : 107 - (v - 0.5) * 2 * 78;
+        const b = v < 0.5 ? 90 - (v * 2) * 25 : 65 + (v - 0.5) * 2 * 30;
+        const a = v * 185;
+        id.data[i * 4] = r; id.data[i * 4 + 1] = g; id.data[i * 4 + 2] = b; id.data[i * 4 + 3] = a;
+      }
+      sctx.putImageData(id, 0, 0);
+      const big = document.createElement("canvas");
+      big.width = 256; big.height = 256;
+      const bctx = big.getContext("2d");
+      bctx.imageSmoothingEnabled = true;
+      bctx.imageSmoothingQuality = "high";
+      bctx.drawImage(small, 0, 0, 256, 256);
+      return big.toDataURL("image/png");
+    }
+
+    async function _browserInfer(payload) {
+      const t0 = performance.now();
+      const src = payload.dataset_filepath ? `dataset/${payload.dataset_filepath}` : payload.image_data;
+      const [sess, img, breedMeta] = await Promise.all([
+        _getOrtSession(),
+        _loadImgElement(src),
+        _loadStaticJson("breed_meta")
+      ]);
+      const tensor = _imageToTensor(img);
+      const out = await sess.run({ input: tensor });
+      const logits = Array.from(out.logits.data);
+      const feat = Array.from(out.feat.data);
+      const cams = out.cams.data;
+      const probs = _softmax(logits);
+
+      let predId = 0;
+      for (let i = 1; i < probs.length; i++) if (probs[i] > probs[predId]) predId = i;
+      const classOrder = Object.keys(breedMeta);
+      const predLabel = classOrder[predId];
+      const meta = breedMeta[predLabel];
+      const camSlice = cams.slice(predId * 49, (predId + 1) * 49);
+      const heatmapData = _camToDataUrl(camSlice);
+      const elapsed = Math.round((performance.now() - t0) * 10) / 10;
+
+      return {
+        pred_label: predLabel,
+        pred_label_cn: meta.cn,
+        vibe: meta.vibe,
+        description: meta.desc,
+        cue: meta.cue,
+        traits: meta.traits,
+        confidence: Math.round(probs[predId] * 10000) / 100,
+        elapsed_ms: elapsed,
+        image_size: `${img.naturalWidth || img.width}×${img.naturalHeight || img.height}`,
+        heatmap_data: heatmapData,
+        _feat: feat,
+        probabilities: classOrder.map((c, idx) => ({
+          label: c,
+          label_cn: breedMeta[c].cn,
+          prob: Math.round(probs[idx] * 10000) / 100
+        }))
+      };
+    }
+
+    window.fetch = async function(input, init) {
+      const url = typeof input === "string" ? input : input.url;
+      const jsonResp = (obj, status = 200) => new Response(JSON.stringify(obj), {
+        status, headers: { "Content-Type": "application/json" }
+      });
+
+      if (url.startsWith("/api/summary")) return jsonResp(await _loadStaticJson("summary"));
+      if (url.startsWith("/api/pca")) return jsonResp(await _loadStaticJson("pca"));
+      if (url.startsWith("/api/errors")) return jsonResp(await _loadStaticJson("errors"));
+
+      if (url.startsWith("/api/samples")) {
+        const u = new URL(url, window.location.origin);
+        const count = Math.min(Math.max(parseInt(u.searchParams.get("count") || "10", 10), 1), 30);
+        const breed = (u.searchParams.get("breed") || "").trim();
+        const all = (await _loadStaticJson("test_samples")).samples || [];
+        let picked = [];
+        if (breed) {
+          picked = all.filter(r => r.label === breed).sort(() => Math.random() - 0.5).slice(0, count);
+        } else {
+          const byCls = {};
+          all.forEach(r => { (byCls[r.label] = byCls[r.label] || []).push(r); });
+          const keys = Object.keys(byCls);
+          const per = Math.max(1, Math.floor(count / keys.length));
+          keys.forEach(k => {
+            picked.push(...byCls[k].sort(() => Math.random() - 0.5).slice(0, per));
+          });
+          picked = picked.sort(() => Math.random() - 0.5).slice(0, count);
+        }
+        return jsonResp({ samples: picked });
+      }
+
+      if (url.startsWith("/api/predict")) {
+        try {
+          const payload = JSON.parse(init.body);
+          const res = await _browserInfer(payload);
+          delete res._feat;
+          return jsonResp(res);
+        } catch (err) {
+          return jsonResp({ error: err.message || String(err) }, 500);
+        }
+      }
+
+      if (url.startsWith("/api/compare")) {
+        try {
+          const payload = JSON.parse(init.body);
+          const [ra, rb] = await Promise.all([_browserInfer(payload.a), _browserInfer(payload.b)]);
+          let dot = 0, na = 0, nb = 0;
+          for (let i = 0; i < ra._feat.length; i++) {
+            dot += ra._feat[i] * rb._feat[i];
+            na += ra._feat[i] * ra._feat[i];
+            nb += rb._feat[i] * rb._feat[i];
+          }
+          const cos = dot / (Math.sqrt(na) * Math.sqrt(nb) + 1e-8);
+          const sim = Math.round(Math.max(0, Math.min(1, cos)) * 10000) / 100;
+          const verdict = sim >= 72
+            ? "高度相似：两张照片在 512 维深度特征空间距离很近，视觉轮廓与毛色特征高度一致！"
+            : sim >= 48
+              ? "中等相似：存在部分共同体态或局部特征（如耳型或毛色），但整体品种特征有区分。"
+              : "差异显著：两张照片在特征空间相距较远，属于视觉特征截然不同的犬种。";
+          return jsonResp({
+            similarity: sim,
+            same_breed: ra.pred_label === rb.pred_label,
+            verdict,
+            a: { pred_label: ra.pred_label, pred_label_cn: ra.pred_label_cn, vibe: ra.vibe, confidence: ra.confidence },
+            b: { pred_label: rb.pred_label, pred_label_cn: rb.pred_label_cn, vibe: rb.vibe, confidence: rb.confidence }
+          });
+        } catch (err) {
+          return jsonResp({ error: err.message || String(err) }, 500);
+        }
+      }
+
+      return _REAL_FETCH(input, init);
+    };
+    // 页面加载后在后台静默预热 ONNX 模型，用户点击识别更丝滑
+    setTimeout(() => { _getOrtSession().catch(() => {}); }, 800);
+
+    const dropzone = document.getElementById("dropzone");
+    const fileInput = document.getElementById("fileInput");
+    const previewBox = document.getElementById("previewBox");
+    const photoCaption = document.getElementById("photoCaption");
+    const resultMain = document.getElementById("resultMain");
+    const probList = document.getElementById("probList");
+    const samplesGrid = document.getElementById("samplesGrid");
+    const breedChips = document.getElementById("breedChips");
+    const btnRefresh = document.getElementById("btnRefresh");
+    const historyWrap = document.getElementById("historyWrap");
+    const historyList = document.getElementById("historyList");
+    const btnTheme = document.getElementById("btnTheme");
+    const toastEl = document.getElementById("toast");
+    const confettiLayer = document.getElementById("confettiLayer");
+    const btnCam = document.getElementById("btnCam");
+    const btnSnap = document.getElementById("btnSnap");
+    const btnHeatmap = document.getElementById("btnHeatmap");
+    const btnZoom = document.getElementById("btnZoom");
+    const btnSaveCard = document.getElementById("btnSaveCard");
+    const btnSound = document.getElementById("btnSound");
+    const hmSliderWrap = document.getElementById("hmSliderWrap");
+    const hmSlider = document.getElementById("hmSlider");
+    const hmVal = document.getElementById("hmVal");
+    const lightbox = document.getElementById("lightbox");
+    const lbPhoto = document.getElementById("lbPhoto");
+    const lbHeat = document.getElementById("lbHeat");
+    const lbCaption = document.getElementById("lbCaption");
+    const marqueeTrack = document.getElementById("marqueeTrack");
+
+    let soundOn = true;
+    let audioCtx = null;
+    function playTone(freq, dur = 0.14, delay = 0, gainVal = 0.06) {
+      if (!soundOn) return;
+      try {
+        audioCtx = audioCtx || new (window.AudioContext || window.webkitAudioContext)();
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.type = "sine";
+        osc.frequency.setValueAtTime(freq, audioCtx.currentTime + delay);
+        gain.gain.setValueAtTime(0.0001, audioCtx.currentTime + delay);
+        gain.gain.exponentialRampToValueAtTime(gainVal, audioCtx.currentTime + delay + 0.015);
+        gain.gain.exponentialRampToValueAtTime(0.0001, audioCtx.currentTime + delay + dur);
+        osc.connect(gain); gain.connect(audioCtx.destination);
+        osc.start(audioCtx.currentTime + delay);
+        osc.stop(audioCtx.currentTime + delay + dur + 0.02);
+      } catch (e) {}
+    }
+    function playChime() { playTone(523.25, 0.16, 0); playTone(659.25, 0.16, 0.07); playTone(783.99, 0.24, 0.14); }
+    function playShutter() { playTone(320, 0.06, 0, 0.05); playTone(640, 0.05, 0.04, 0.04); }
+
+    btnSound.addEventListener("click", () => {
+      soundOn = !soundOn;
+      btnSound.textContent = soundOn ? "🔊" : "🔇";
+      showToast(soundOn ? "🔊 已开启轻柔互动音效" : "🔇 已静音");
+      if (soundOn) playTone(660, 0.12, 0);
+    });
+
+    const CLASSES = [
+      { label: "husky", label_cn: "哈士奇", vibe: "🐺 帅气拆家小能手" },
+      { label: "pembroke", label_cn: "柯基犬", vibe: "🦊 短腿元气小电臀" },
+      { label: "golden_retriever", label_cn: "金毛寻回犬", vibe: "☀️ 治愈系暖男大金毛" },
+      { label: "pug", label_cn: "巴哥犬", vibe: "🥟 憨萌褶皱小可爱" },
+      { label: "beagle", label_cn: "比格犬", vibe: "🐰 大耳元气小猎犬" },
+      { label: "samoyed", label_cn: "萨摩耶", vibe: "☁️ 软萌微笑天使" },
+      { label: "pomeranian", label_cn: "博美犬", vibe: "🧸 蓬松行走小毛球" },
+      { label: "chihuahua", label_cn: "吉娃娃", vibe: "👀 大眼机灵小精灵" },
+      { label: "poodle", label_cn: "贵宾犬", vibe: "🐩 聪明卷毛小甜豆" },
+      { label: "labrador", label_cn: "拉布拉多", vibe: "💛 温柔忠厚好伙伴" }
+    ];
+
+    let activeBreed = "";
+    const historyItems = [];
+    let toastTimer = null;
+    let camStream = null;
+    let lastPreviewSrc = null;
+    let lastResultData = null;
+    let heatmapOn = false;
+
+    function showToast(msg) {
+      toastEl.textContent = msg;
+      toastEl.classList.add("show");
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => toastEl.classList.remove("show"), 2300);
+    }
+
+    function switchTab(tabName) {
+      document.querySelectorAll(".tab-btn").forEach(b => b.classList.toggle("active", b.dataset.tab === tabName));
+      document.querySelectorAll(".panel").forEach(p => p.classList.toggle("active", p.id === "panel-" + tabName));
+      if (tabName === "eval") setTimeout(drawPcaScatter, 60);
+      if (tabName === "pk" && !pkCurrentSample) nextPkRound();
+    }
+
+    document.querySelectorAll(".tab-btn").forEach(btn => {
+      btn.addEventListener("click", () => switchTab(btn.dataset.tab));
+    });
+
+    // 轻点空白处的小爪印涟漪
+    document.addEventListener("click", (e) => {
+      if (e.target.closest("button, .polaroid-frame, .mini-polaroid, .film-card, .dex-card, input, table")) return;
+      const paw = document.createElement("span");
+      paw.className = "paw-ripple";
+      paw.textContent = "🐾";
+      paw.style.left = e.clientX + "px";
+      paw.style.top = e.clientY + "px";
+      document.body.appendChild(paw);
+      setTimeout(() => paw.remove(), 760);
+    });
+
+    // 流动犬种丝带
+    function buildMarquee() {
+      const doubled = [...CLASSES, ...CLASSES];
+      marqueeTrack.innerHTML = "";
+      doubled.forEach(c => {
+        const b = document.createElement("button");
+        b.className = "ribbon-pill";
+        b.textContent = `${c.vibe.split(" ")[0]} ${c.label_cn}`;
+        b.addEventListener("click", () => {
+          switchTab("detect");
+          activeBreed = c.label;
+          renderBreedChips();
+          loadSamples();
+          document.getElementById("gallerySection").scrollIntoView({ behavior: "smooth", block: "start" });
+          showToast(`已筛选「${c.label_cn}」测试集画廊`);
+        });
+        marqueeTrack.appendChild(b);
+      });
+    }
+    buildMarquee();
+
+    // 3D 拍立得倾角 + 镜面高光
+    dropzone.addEventListener("mousemove", (e) => {
+      const rect = dropzone.getBoundingClientRect();
+      const x = (e.clientX - rect.left) / rect.width;
+      const y = (e.clientY - rect.top) / rect.height;
+      const rotY = (x - 0.5) * 12;
+      const rotX = (0.5 - y) * 12;
+      dropzone.style.setProperty("--mx", `${(x * 100).toFixed(1)}%`);
+      dropzone.style.setProperty("--my", `${(y * 100).toFixed(1)}%`);
+      dropzone.style.transform = `rotateX(${rotX.toFixed(2)}deg) rotateY(${rotY.toFixed(2)}deg) translateY(-4px) scale(1.015)`;
+    });
+    dropzone.addEventListener("mouseleave", () => {
+      dropzone.style.transform = "rotate(-1.2deg)";
+    });
+
+    function launchConfetti() {
+      confettiLayer.innerHTML = "";
+      const colors = ["#ff7e54", "#ffb649", "#ffd166", "#52b788", "#f472b6"];
+      for (let i = 0; i < 22; i++) {
+        const dot = document.createElement("span");
+        dot.className = "spark";
+        const angle = (Math.PI * 2 * i) / 22 + (Math.random() - 0.5) * 0.3;
+        const dist = 55 + Math.random() * 90;
+        dot.style.left = "78%";
+        dot.style.top = "26%";
+        dot.style.background = colors[i % colors.length];
+        dot.style.setProperty("--dx", `${Math.cos(angle) * dist}px`);
+        dot.style.setProperty("--dy", `${Math.sin(angle) * dist}px`);
+        confettiLayer.appendChild(dot);
+      }
+    }
+
+    function animateCounter(el, target) {
+      const start = performance.now();
+      const dur = 520;
+      function tick(now) {
+        const p = Math.min(1, (now - start) / dur);
+        const eased = 1 - Math.pow(1 - p, 3);
+        el.textContent = `${(target * eased).toFixed(1)}%`;
+        if (p < 1) requestAnimationFrame(tick);
+      }
+      requestAnimationFrame(tick);
+    }
+
+    const THEMES = [
+      { id: "light", icon: "🍑", name: "奶油蜜桃主题" },
+      { id: "matcha", icon: "🌿", name: "抹茶森林主题" },
+      { id: "aurora", icon: "🌌", name: "极光蓝紫主题" },
+      { id: "dark", icon: "🌙", name: "可可暖夜主题" }
+    ];
+    let themeIdx = 0;
+    btnTheme.addEventListener("click", () => {
+      themeIdx = (themeIdx + 1) % THEMES.length;
+      const t = THEMES[themeIdx];
+      document.documentElement.setAttribute("data-theme", t.id);
+      btnTheme.textContent = t.icon;
+      showToast(`🎨 已切换为「${t.name}」`);
+      playTone(587.33 + themeIdx * 65, 0.12, 0, 0.04);
+    });
+
+    function renderProbs(items) {
+      const sorted = [...items].sort((a, b) => b.prob - a.prob).slice(0, 5);
+      probList.innerHTML = sorted.map((it, idx) => `
+        <div class="prob-item">
+          <div class="prob-top">
+            <div class="prob-left">
+              <span class="medal">${idx + 1}</span>
+              <strong>${it.label_cn}</strong>
+              <span style="color:var(--muted);font-size:12px;">${it.label}</span>
+            </div>
+            <strong>${it.prob.toFixed(2)}%</strong>
+          </div>
+          <div class="bar-bg">
+            <div class="bar-fg" style="width:${Math.max(0, Math.min(100, it.prob))}%"></div>
+          </div>
+        </div>
+      `).join("");
+    }
+    renderProbs(CLASSES.slice(0, 5).map(c => ({ ...c, prob: 0 })));
+
+    function stopCamera() {
+      if (camStream) {
+        camStream.getTracks().forEach(t => t.stop());
+        camStream = null;
+      }
+      btnCam.textContent = "📷 摄像头拍犬";
+      btnCam.classList.remove("active-on");
+      btnSnap.style.display = "none";
+    }
+
+    function showPreview(src, caption = "已加载照片", scanning = false, heatmapSrc = null) {
+      stopCamera();
+      lastPreviewSrc = src;
+      previewBox.classList.add("has-img");
+      previewBox.classList.toggle("scanning", scanning);
+      previewBox.classList.toggle("show-heatmap", Boolean(heatmapOn && heatmapSrc));
+      const hmTag = heatmapSrc ? `<img class="heatmap-overlay" src="${heatmapSrc}" alt="AI注意力热力图" />` : `<img class="heatmap-overlay" src="" alt="" style="display:none;" />`;
+      previewBox.innerHTML = `<div class="scan-beam"></div><img class="main-photo" src="${src}" alt="待检测狗狗照片" />${hmTag}`;
+      photoCaption.textContent = caption;
+    }
+
+    function attachHeatmap(heatmapSrc) {
+      const hm = previewBox.querySelector("img.heatmap-overlay");
+      if (hm && heatmapSrc) {
+        hm.src = heatmapSrc;
+        hm.style.display = "block";
+        hm.style.opacity = heatmapOn ? (hmSlider.value / 100) : 0;
+        previewBox.classList.toggle("show-heatmap", heatmapOn);
+      }
+      btnHeatmap.style.display = heatmapSrc ? "inline-flex" : "none";
+      btnZoom.style.display = lastPreviewSrc ? "inline-flex" : "none";
+      hmSliderWrap.classList.toggle("show", Boolean(heatmapOn && heatmapSrc));
+    }
+
+    btnHeatmap.addEventListener("click", (e) => {
+      e.stopPropagation();
+      heatmapOn = !heatmapOn;
+      btnHeatmap.classList.toggle("active-on", heatmapOn);
+      previewBox.classList.toggle("show-heatmap", heatmapOn);
+      const hm = previewBox.querySelector("img.heatmap-overlay");
+      if (hm) hm.style.opacity = heatmapOn ? (hmSlider.value / 100) : 0;
+      hmSliderWrap.classList.toggle("show", heatmapOn);
+      showToast(heatmapOn ? "🔥 已开启 AI 视线热力图（可拖动下方滑块调透明度）" : "已关闭热力图叠加");
+    });
+
+    hmSlider.addEventListener("input", () => {
+      hmVal.textContent = hmSlider.value + "%";
+      const hm = previewBox.querySelector("img.heatmap-overlay");
+      if (hm && heatmapOn) hm.style.opacity = hmSlider.value / 100;
+    });
+
+    btnZoom.addEventListener("click", (e) => {
+      e.stopPropagation();
+      if (!lastPreviewSrc) return;
+      lbPhoto.src = lastPreviewSrc;
+      if (heatmapOn && lastResultData && lastResultData.heatmap_data) {
+        lbHeat.src = lastResultData.heatmap_data;
+        lbHeat.style.display = "block";
+        lbHeat.style.opacity = hmSlider.value / 100;
+      } else {
+        lbHeat.style.display = "none";
+      }
+      lbCaption.textContent = lastResultData
+        ? `${lastResultData.pred_label_cn} · 把握度 ${lastResultData.confidence.toFixed(1)}%${heatmapOn ? "（含 AI 视线热力图）" : ""}`
+        : photoCaption.textContent;
+      lightbox.classList.add("open");
+    });
+    document.getElementById("btnLbClose").addEventListener("click", () => lightbox.classList.remove("open"));
+    lightbox.addEventListener("click", (e) => { if (e.target === lightbox) lightbox.classList.remove("open"); });
+
+    btnCam.addEventListener("click", async (e) => {
+      e.stopPropagation();
+      if (camStream) {
+        stopCamera();
+        showToast("已关闭摄像头");
+        return;
+      }
+      try {
+        camStream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: "environment" }, audio: false });
+        previewBox.classList.add("has-img");
+        previewBox.classList.remove("show-heatmap");
+        previewBox.innerHTML = `<video id="camVideo" autoplay playsinline></video>`;
+        document.getElementById("camVideo").srcObject = camStream;
+        photoCaption.textContent = "镜头对准狗狗后点击「咔嚓识别」";
+        btnCam.textContent = "⏹ 关闭镜头";
+        btnCam.classList.add("active-on");
+        btnSnap.style.display = "inline-flex";
+        showToast("📷 摄像头已开启，对准狗狗点击「咔嚓识别」");
+      } catch (err) {
+        showToast("无法打开摄像头：" + (err.message || "请检查权限"));
+      }
+    });
+
+    btnSnap.addEventListener("click", (e) => {
+      e.stopPropagation();
+      const video = document.getElementById("camVideo");
+      if (!video || !video.videoWidth) return;
+      const side = Math.min(video.videoWidth, video.videoHeight);
+      const sx = (video.videoWidth - side) / 2;
+      const sy = (video.videoHeight - side) / 2;
+      const canvas = document.createElement("canvas");
+      canvas.width = 480; canvas.height = 480;
+      const ctx = canvas.getContext("2d");
+      ctx.translate(480, 0); ctx.scale(-1, 1);
+      ctx.drawImage(video, sx, sy, side, side, 0, 0, 480, 480);
+      const dataUrl = canvas.toDataURL("image/jpeg", 0.92);
+      playShutter();
+      stopCamera();
+      showPreview(dataUrl, "摄像头抓拍", true);
+      predictDataUrl(dataUrl, "摄像头抓拍", null);
+    });
+
+    btnSaveCard.addEventListener("click", (e) => {
+      e.stopPropagation();
+      if (!lastPreviewSrc || !lastResultData) return;
+      const img = new Image();
+      img.crossOrigin = "anonymous";
+      img.onload = () => {
+        const W = 720, H = 930;
+        const c = document.createElement("canvas");
+        c.width = W; c.height = H;
+        const ctx = c.getContext("2d");
+
+        ctx.fillStyle = "#fffdf9";
+        ctx.fillRect(0, 0, W, H);
+        ctx.strokeStyle = "#eadfd2";
+        ctx.lineWidth = 4;
+        ctx.strokeRect(2, 2, W - 4, H - 4);
+
+        const pad = 44, box = W - pad * 2;
+        const s = Math.min(img.width, img.height);
+        const sx = (img.width - s) / 2, sy = (img.height - s) / 2;
+        ctx.save();
+        ctx.beginPath();
+        ctx.roundRect(pad, pad, box, box, 24);
+        ctx.clip();
+        ctx.drawImage(img, sx, sy, s, s, pad, pad, box, box);
+        ctx.restore();
+
+        const y0 = pad + box + 56;
+        ctx.fillStyle = "#2b211a";
+        ctx.font = "bold 44px 'Microsoft YaHei', sans-serif";
+        ctx.fillText(lastResultData.pred_label_cn, pad, y0);
+
+        ctx.fillStyle = "#f06d43";
+        ctx.font = "bold 24px 'Microsoft YaHei', sans-serif";
+        const confTxt = `把握度 ${lastResultData.confidence.toFixed(1)}%`;
+        ctx.fillText(confTxt, W - pad - ctx.measureText(confTxt).width, y0 - 4);
+
+        ctx.fillStyle = "#6c5a4b";
+        ctx.font = "22px 'Microsoft YaHei', sans-serif";
+        ctx.fillText(lastResultData.vibe || "🐾 可爱毛孩子", pad, y0 + 44);
+
+        ctx.fillStyle = "#9e8d7e";
+        ctx.font = "18px 'Microsoft YaHei', sans-serif";
+        const today = new Date().toISOString().slice(0, 10).replace(/-/g, ".");
+        ctx.fillText(`毛孩子图鉴 · ResNet18 犬种识别  |  ${today}`, pad, H - 36);
+
+        const a = document.createElement("a");
+        a.download = `毛孩子拍立得_${lastResultData.pred_label_cn}.png`;
+        a.href = c.toDataURL("image/png");
+        a.click();
+        showToast("🎴 拍立得纪念卡已保存！");
+      };
+      img.src = lastPreviewSrc;
+    });
+
+    function pushHistory(src, data, groundTruth) {
+      historyItems.unshift({ src, data, groundTruth });
+      if (historyItems.length > 12) historyItems.pop();
+      historyWrap.style.display = "block";
+      historyList.innerHTML = "";
+      historyItems.forEach(item => {
+        const el = document.createElement("div");
+        el.className = "film-card";
+        el.innerHTML = `
+          <img src="${item.src}" alt="${item.data.pred_label_cn}" />
+          <div>
+            <b>${item.data.pred_label_cn}</b>
+            <small>${item.data.confidence.toFixed(1)}%</small>
+          </div>
+        `;
+        el.addEventListener("click", () => {
+          showPreview(item.src, `${item.data.pred_label_cn} · ${item.data.confidence.toFixed(1)}%`, false, item.data.heatmap_data);
+          renderResult(item.data, item.groundTruth, false);
+        });
+        historyList.appendChild(el);
+      });
+    }
+
+    function renderResult(data, groundTruth, celebrate = true) {
+      const tags = [];
+      if (data.elapsed_ms !== undefined) tags.push(`<span class="tag tag-soft">⚡ ${data.elapsed_ms} ms</span>`);
+      if (data.image_size) tags.push(`<span class="tag tag-soft">📐 ${data.image_size}</span>`);
+      if (data.confidence < 55) {
+        tags.push(`<span class="tag tag-warn">置信度偏低：可能不在当前 10 种犬种中</span>`);
+      }
+      if (groundTruth) {
+        const ok = data.pred_label === groundTruth.label;
+        tags.push(`<span class="tag ${ok ? "tag-ok" : "tag-bad"}">真实：${groundTruth.label_cn} · ${ok ? "答对啦 ✓" : "答错了"}</span>`);
+      }
+
+      const r = 43;
+      const circ = 2 * Math.PI * r;
+      const offset = circ * (1 - Math.max(0, Math.min(100, data.confidence)) / 100);
+      const [energy, friendly, smart] = data.traits || [4, 4, 4];
+      const dots = n => "●".repeat(n) + "<span style='opacity:0.22'>" + "●".repeat(5 - n) + "</span>";
+
+      lastResultData = data;
+      btnSaveCard.style.display = "inline-flex";
+      attachHeatmap(data.heatmap_data);
+
+      resultMain.innerHTML = `
+        <div style="width:100%;">
+          <div class="result-content">
+            <div style="flex:1;min-width:0;">
+              <div class="breed-vibe">${data.vibe || "🐾 可爱毛孩子"}</div>
+              <div>
+                <span class="breed-name">${data.pred_label_cn}</span>
+                <span class="breed-en">${data.pred_label}</span>
+              </div>
+              <div class="breed-desc">${data.description}</div>
+              ${data.cue ? `<div class="cue-line">${data.cue}</div>` : ""}
+              <div class="tags-row">${tags.join("")}</div>
+            </div>
+            <div class="ring-wrap">
+              <svg viewBox="0 0 108 108">
+                <defs>
+                  <linearGradient id="sunsetGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+                    <stop offset="0%" stop-color="#ff6b4a"/>
+                    <stop offset="55%" stop-color="#ffa94d"/>
+                    <stop offset="100%" stop-color="#ffd43b"/>
+                  </linearGradient>
+                </defs>
+                <circle class="ring-bg" cx="54" cy="54" r="${r}"/>
+                <circle class="ring-fg" cx="54" cy="54" r="${r}"
+                  stroke-dasharray="${circ.toFixed(2)}"
+                  stroke-dashoffset="${offset.toFixed(2)}"/>
+              </svg>
+              <div class="ring-center">
+                <b id="confNum">0.0%</b>
+                <span>把握度</span>
+              </div>
+            </div>
+          </div>
+          <div class="traits-grid">
+            <div class="trait-box"><span>活力指数</span><div class="trait-dots">${dots(energy)}</div></div>
+            <div class="trait-box"><span>粘人程度</span><div class="trait-dots">${dots(friendly)}</div></div>
+            <div class="trait-box"><span>聪明机灵</span><div class="trait-dots">${dots(smart)}</div></div>
+          </div>
+        </div>
+      `;
+      animateCounter(document.getElementById("confNum"), data.confidence);
+      renderProbs(data.probabilities);
+      if (celebrate && data.confidence >= 85) { launchConfetti(); playChime(); }
+    }
+
+    async function predictDataUrl(dataUrl, labelHint = "上传照片", groundTruth = null) {
+      previewBox.classList.add("scanning");
+      resultMain.innerHTML = `<div class="result-idle">🔍 正在提取 ResNet18 深度视觉特征并生成注意力热力图...</div>`;
+      try {
+        const res = await fetch("/api/predict", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ image_data: dataUrl })
+        });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.error || "识别失败");
+        photoCaption.textContent = `${labelHint} → ${data.pred_label_cn}`;
+        renderResult(data, groundTruth, true);
+        pushHistory(dataUrl, data, groundTruth);
+      } catch (err) {
+        resultMain.innerHTML = `<div class="result-idle" style="color:var(--rose)">识别出错：${err.message}</div>`;
+      } finally {
+        previewBox.classList.remove("scanning");
+      }
+    }
+
+    async function predictDatasetPath(filepath, groundTruth) {
+      const src = `dataset/${filepath}`;
+      showPreview(src, `测试样本 · ${groundTruth.label_cn}`, true);
+      resultMain.innerHTML = `<div class="result-idle">🔍 正在提取 ResNet18 深度视觉特征并生成注意力热力图...</div>`;
+      try {
+        const res = await fetch("/api/predict", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ dataset_filepath: filepath })
+        });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.error || "识别失败");
+        renderResult(data, groundTruth, true);
+        pushHistory(src, data, groundTruth);
+      } catch (err) {
+        resultMain.innerHTML = `<div class="result-idle" style="color:var(--rose)">识别出错：${err.message}</div>`;
+      } finally {
+        previewBox.classList.remove("scanning");
+      }
+    }
+
+    function readFileAsDataUrl(file) {
+      return new Promise((resolve, reject) => {
+        const r = new FileReader();
+        r.onload = () => resolve(r.result);
+        r.onerror = reject;
+        r.readAsDataURL(file);
+      });
+    }
+
+    async function handleFiles(fileList, fromPaste = false) {
+      const imgs = Array.from(fileList).filter(f => f && f.type && f.type.startsWith("image/"));
+      if (!imgs.length) return;
+      if (imgs.length > 1) {
+        showToast(`📦 已接收 ${imgs.length} 张照片，开始批量识别...`);
+      } else if (fromPaste) {
+        showToast("📋 已粘贴剪贴板图片，正在识别...");
+      }
+      for (let i = 0; i < imgs.length; i++) {
+        const f = imgs[i];
+        const dataUrl = await readFileAsDataUrl(f);
+        const label = fromPaste ? "剪贴板图片" : f.name;
+        showPreview(dataUrl, imgs.length > 1 ? `批量 (${i + 1}/${imgs.length}) · ${label}` : label, true);
+        await predictDataUrl(dataUrl, label, null);
+      }
+      if (imgs.length > 1) showToast(`✨ ${imgs.length} 张照片全部识别完成，可在胶片条中点选回看`);
+    }
+
+    dropzone.addEventListener("click", () => { if (!camStream) fileInput.click(); });
+    fileInput.addEventListener("change", () => {
+      if (fileInput.files && fileInput.files.length) handleFiles(fileInput.files, false);
+      fileInput.value = "";
+    });
+
+    dropzone.addEventListener("dragover", (e) => { e.preventDefault(); dropzone.classList.add("dragover"); });
+    dropzone.addEventListener("dragleave", () => dropzone.classList.remove("dragover"));
+    dropzone.addEventListener("drop", (e) => {
+      e.preventDefault();
+      dropzone.classList.remove("dragover");
+      if (e.dataTransfer.files && e.dataTransfer.files.length) handleFiles(e.dataTransfer.files, false);
+    });
+
+    document.addEventListener("paste", (e) => {
+      const items = e.clipboardData && e.clipboardData.items;
+      if (!items) return;
+      const pasted = [];
+      for (const it of items) {
+        if (it.type && it.type.startsWith("image/")) {
+          const f = it.getAsFile();
+          if (f) pasted.push(f);
+        }
+      }
+      if (pasted.length) handleFiles(pasted, true);
+    });
+
+    function renderBreedChips() {
+      const all = [{ label: "", label_cn: "✨ 全部 10 类随机" }, ...CLASSES];
+      breedChips.innerHTML = "";
+      all.forEach(b => {
+        const btn = document.createElement("button");
+        btn.className = "chip" + (b.label === activeBreed ? " active" : "");
+        btn.textContent = b.label_cn;
+        btn.addEventListener("click", () => {
+          activeBreed = b.label;
+          renderBreedChips();
+          loadSamples();
+        });
+        breedChips.appendChild(btn);
+      });
+    }
+
+    async function loadSamples() {
+      const q = activeBreed ? `count=10&breed=${encodeURIComponent(activeBreed)}` : "count=10";
+      const res = await fetch(`/api/samples?${q}`);
+      const data = await res.json();
+      samplesGrid.innerHTML = "";
+      data.samples.forEach((s, idx) => {
+        const div = document.createElement("div");
+        div.className = "mini-polaroid";
+        div.style.setProperty("--tilt", idx % 2 === 0 ? "-1.5deg" : "1.5deg");
+        div.style.animationDelay = `${idx * 40}ms`;
+        div.innerHTML = `
+          <img src="dataset/${s.filepath}" alt="${s.label_cn}" />
+          <b>${s.label_cn}</b>
+          <small>${s.sample_id.replace("test_", "")}</small>
+        `;
+        div.addEventListener("click", () => {
+          predictDatasetPath(s.filepath, s);
+          window.scrollTo({ top: 120, behavior: "smooth" });
+        });
+        samplesGrid.appendChild(div);
+      });
+    }
+
+    async function loadEvalAndDex() {
+      const res = await fetch("/api/summary");
+      const data = await res.json();
+
+      // 渲染 10 大犬种杂志图鉴
+      const dexGrid = document.getElementById("dexGrid");
+      dexGrid.innerHTML = "";
+      data.per_class.forEach(c => {
+        const card = document.createElement("article");
+        card.className = "dex-card";
+        const [e, f, sm] = c.traits || [4, 4, 4];
+        card.innerHTML = `
+          <div class="dex-cover">
+            <img src="dataset/${c.rep_filepath}" alt="${c.label_cn}" />
+            <span class="dex-acc">测试精度 ${c.accuracy.toFixed(1)}%</span>
+          </div>
+          <div class="dex-body">
+            <div>
+              <div class="breed-vibe" style="margin-bottom:6px;">${c.vibe}</div>
+              <div class="dex-title">${c.label_cn} <small>${c.label}</small></div>
+              <div class="dex-desc" style="margin-top:6px;">${c.desc}</div>
+              <div class="dex-cue" style="margin-top:6px;">${c.cue}</div>
+            </div>
+            <div class="dex-foot">
+              <span style="font-size:11.5px;color:var(--muted);font-weight:700;">活力 ${e}/5 · 粘人 ${f}/5 · 聪明 ${sm}/5</span>
+              <button class="tool-chip" style="padding:5px 11px;font-size:11.5px;">去测它 →</button>
+            </div>
+          </div>
+        `;
+        card.querySelector("button").addEventListener("click", () => {
+          switchTab("detect");
+          activeBreed = c.label;
+          renderBreedChips();
+          loadSamples();
+          document.getElementById("gallerySection").scrollIntoView({ behavior: "smooth", block: "start" });
+        });
+        dexGrid.appendChild(card);
+      });
+
+      // 渲染成绩单进度条
+      const perEl = document.getElementById("evalPerClass");
+      perEl.innerHTML = data.per_class.map((c, idx) => `
+        <div class="prob-item">
+          <div class="prob-top">
+            <div class="prob-left">
+              <span class="medal">${idx + 1}</span>
+              <strong>${c.label_cn}</strong>
+              <span style="color:var(--muted);font-size:12px;">${c.label}</span>
+            </div>
+            <strong>${c.accuracy.toFixed(2)}% (${c.correct}/${c.total})</strong>
+          </div>
+          <div class="bar-bg">
+            <div class="bar-fg" style="width:${c.accuracy}%; background:linear-gradient(90deg,#2f9e66,#f59e0b);"></div>
+          </div>
+        </div>
+      `).join("");
+
+      // 渲染 10x10 热力混淆矩阵
+      const cm = data.confusion_matrix;
+      const cn = data.class_cn_list;
+      const maxDiag = Math.max(...cm.map((row, i) => row[i]), 1);
+      let html = `<table class="cm"><thead><tr><th>真实 \\ 预测</th>`;
+      cn.forEach(name => { html += `<th>${name}</th>`; });
+      html += `</tr></thead><tbody>`;
+      cm.forEach((row, i) => {
+        html += `<tr><th>${cn[i]}</th>`;
+        row.forEach((val, j) => {
+          let style = "background:var(--soft);color:var(--muted);opacity:0.45;";
+          if (i === j) {
+            const alpha = 0.28 + 0.68 * (val / maxDiag);
+            style = `background:rgba(240,109,67,${alpha.toFixed(2)});color:#fff;`;
+          } else if (val > 0) {
+            style = "background:rgba(217,70,98,0.22);color:var(--rose);";
+          }
+          html += `<td style="${style}" title="真实：${cn[i]} → 预测：${cn[j]}（${val} 张）">${val}</td>`;
+        });
+        html += `</tr>`;
+      });
+      html += `</tbody></table>`;
+      document.getElementById("cmWrap").innerHTML = html;
+    }
+
+    // ================= 人机猜狗 PK 挑战 =================
+    let pkPool = [];
+    let pkCurrentSample = null;
+    let pkHuman = 0, pkAi = 0, pkRounds = 0, pkStreakCount = 0;
+
+    async function ensurePkPool() {
+      if (pkPool.length >= 4) return;
+      const res = await fetch("/api/samples?count=30");
+      const data = await res.json();
+      pkPool = data.samples || [];
+    }
+
+    async function nextPkRound() {
+      await ensurePkPool();
+      if (!pkPool.length) return;
+      pkCurrentSample = pkPool.pop();
+      document.getElementById("pkImg").src = `dataset/${pkCurrentSample.filepath}`;
+      const verdictEl = document.getElementById("pkVerdict");
+      verdictEl.style.display = "none";
+      document.getElementById("btnPkInspect").style.display = "none";
+
+      // 生成 1 个正确答案 + 3 个随机干扰项
+      const distractors = CLASSES.filter(c => c.label !== pkCurrentSample.label)
+        .sort(() => Math.random() - 0.5).slice(0, 3);
+      const opts = [
+        { label: pkCurrentSample.label, label_cn: pkCurrentSample.label_cn },
+        ...distractors.map(d => ({ label: d.label, label_cn: d.label_cn }))
+      ].sort(() => Math.random() - 0.5);
+
+      const box = document.getElementById("pkOptions");
+      box.innerHTML = "";
+      opts.forEach(opt => {
+        const btn = document.createElement("button");
+        btn.className = "pk-opt";
+        btn.textContent = opt.label_cn;
+        btn.addEventListener("click", () => submitPkAnswer(opt.label, btn));
+        box.appendChild(btn);
+      });
+    }
+
+    async function submitPkAnswer(chosenLabel, clickedBtn) {
+      const btns = Array.from(document.querySelectorAll(".pk-opt"));
+      btns.forEach(b => b.disabled = true);
+      const trueLbl = pkCurrentSample.label;
+      const humanOk = chosenLabel === trueLbl;
+
+      btns.forEach(b => {
+        if (b.textContent === pkCurrentSample.label_cn) b.classList.add("correct");
+      });
+      if (!humanOk) clickedBtn.classList.add("wrong");
+
+      // 同步让 ResNet18 回答同一题
+      const res = await fetch("/api/predict", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ dataset_filepath: pkCurrentSample.filepath })
+      });
+      const aiData = await res.json();
+      const aiOk = aiData.pred_label === trueLbl;
+
+      pkRounds += 1;
+      if (humanOk) { pkHuman += 1; pkStreakCount += 1; playChime(); } else { pkStreakCount = 0; playTone(220, 0.2, 0, 0.05); }
+      if (aiOk) pkAi += 1;
+
+      document.getElementById("pkHumanScore").textContent = pkHuman;
+      document.getElementById("pkAiScore").textContent = pkAi;
+      document.getElementById("pkStreak").textContent = `${pkStreakCount} / ${pkRounds}`;
+
+      const verdictEl = document.getElementById("pkVerdict");
+      verdictEl.style.display = "block";
+      verdictEl.innerHTML = `
+        <strong>正确答案：${pkCurrentSample.label_cn}</strong><br/>
+        🧑 你的判断：${humanOk ? "<span style='color:var(--mint);font-weight:800;'>答对啦 ✓</span>" : "<span style='color:var(--rose);font-weight:800;'>差一点 ✗</span>"}<br/>
+        🤖 ResNet18：<strong>${aiData.pred_label_cn}</strong>（把握度 ${aiData.confidence.toFixed(1)}%，${aiOk ? "答对 ✓" : "答错 ✗"}）
+      `;
+      const inspectBtn = document.getElementById("btnPkInspect");
+      inspectBtn.style.display = "inline-flex";
+      inspectBtn.onclick = () => {
+        switchTab("detect");
+        heatmapOn = true;
+        btnHeatmap.classList.add("active-on");
+        predictDatasetPath(pkCurrentSample.filepath, pkCurrentSample);
+      };
+    }
+    document.getElementById("btnPkNext").addEventListener("click", nextPkRound);
+
+    // ================= 2D PCA 特征空间交互散点图 =================
+    const BREED_COLORS = {
+      husky: "#3b82f6", pembroke: "#f97316", golden_retriever: "#eab308", pug: "#8b5cf6",
+      beagle: "#ef4444", samoyed: "#06b6d4", pomeranian: "#ec4899", chihuahua: "#84cc16",
+      poodle: "#14b8a6", labrador: "#a16207"
+    };
+    let pcaCache = null;
+    let pcaScreenPts = [];
+
+    async function loadPcaData() {
+      const res = await fetch("/api/pca");
+      pcaCache = await res.json();
+      if (pcaCache && pcaCache.points && pcaCache.points.length) {
+        document.getElementById("pcaSubtitle").textContent =
+          `ResNet18 512 维特征经 PCA 降维（PC1 ${pcaCache.pc1_var}% + PC2 ${pcaCache.pc2_var}%），300 张真实测试照片自动聚成 10 簇；悬停预览，点击任意圆点直接跳转识别！`;
+        const leg = document.getElementById("pcaLegend");
+        leg.innerHTML = CLASSES.map(c =>
+          `<span class="pca-leg-item"><i class="pca-leg-dot" style="background:${BREED_COLORS[c.label]}"></i>${c.label_cn}</span>`
+        ).join("");
+      }
+    }
+
+    function drawPcaScatter() {
+      if (!pcaCache || !pcaCache.points || !pcaCache.points.length) return;
+      const stage = document.getElementById("pcaStage");
+      const canvas = document.getElementById("pcaCanvas");
+      const dpr = window.devicePixelRatio || 1;
+      const W = stage.clientWidth || 720;
+      const H = stage.clientHeight || 390;
+      canvas.width = W * dpr;
+      canvas.height = H * dpr;
+      const ctx = canvas.getContext("2d");
+      ctx.scale(dpr, dpr);
+
+      ctx.clearRect(0, 0, W, H);
+      // 柔和坐标参考网格
+      ctx.strokeStyle = "rgba(140,122,107,0.14)";
+      ctx.lineWidth = 1;
+      for (let i = 1; i < 4; i++) {
+        ctx.beginPath(); ctx.moveTo(0, (H * i) / 4); ctx.lineTo(W, (H * i) / 4); ctx.stroke();
+        ctx.beginPath(); ctx.moveTo((W * i) / 4, 0); ctx.lineTo((W * i) / 4, H); ctx.stroke();
+      }
+
+      const pad = 34;
+      pcaScreenPts = pcaCache.points.map(pt => {
+        const sx = pad + ((pt.x + 1) / 2) * (W - pad * 2);
+        const sy = pad + ((1 - pt.y) / 2) * (H - pad * 2);
+        return { ...pt, sx, sy };
+      });
+
+      pcaScreenPts.forEach(pt => {
+        ctx.beginPath();
+        ctx.arc(pt.sx, pt.sy, pt.is_correct ? 5.2 : 6.8, 0, Math.PI * 2);
+        ctx.fillStyle = BREED_COLORS[pt.true_label] || "#f06d43";
+        ctx.globalAlpha = 0.88;
+        ctx.fill();
+        ctx.globalAlpha = 1;
+        if (!pt.is_correct) {
+          ctx.lineWidth = 2.2;
+          ctx.strokeStyle = "#e11d48";
+          ctx.stroke();
+        }
+      });
+    }
+
+    const pcaCanvas = document.getElementById("pcaCanvas");
+    const pcaTip = document.getElementById("pcaTip");
+    let hoveredPcaPt = null;
+
+    pcaCanvas.addEventListener("mousemove", (e) => {
+      const rect = pcaCanvas.getBoundingClientRect();
+      const mx = e.clientX - rect.left, my = e.clientY - rect.top;
+      let best = null, bestD = 14;
+      for (const pt of pcaScreenPts) {
+        const d = Math.hypot(pt.sx - mx, pt.sy - my);
+        if (d < bestD) { bestD = d; best = pt; }
+      }
+      hoveredPcaPt = best;
+      if (best) {
+        pcaTip.style.display = "flex";
+        pcaTip.style.left = Math.min(rect.width - 210, Math.max(8, mx + 14)) + "px";
+        pcaTip.style.top = Math.min(rect.height - 76, Math.max(8, my - 20)) + "px";
+        pcaTip.innerHTML = `
+          <img src="dataset/${best.filepath}" alt="${best.true_label_cn}" />
+          <div>
+            <b>${best.true_label_cn}</b><br/>
+            <span style="color:${best.is_correct ? "var(--mint)" : "var(--rose)"};font-weight:700;">
+              预测：${best.pred_label_cn} (${best.confidence}%)
+            </span>
+          </div>
+        `;
+      } else {
+        pcaTip.style.display = "none";
+      }
+    });
+    pcaCanvas.addEventListener("mouseleave", () => { pcaTip.style.display = "none"; hoveredPcaPt = null; });
+    pcaCanvas.addEventListener("click", () => {
+      if (!hoveredPcaPt) return;
+      const pt = hoveredPcaPt;
+      switchTab("detect");
+      predictDatasetPath(pt.filepath, { label: pt.true_label, label_cn: pt.true_label_cn });
+      window.scrollTo({ top: 120, behavior: "smooth" });
+      showToast(`已从 2D 特征空间定位到「${pt.true_label_cn}」样本`);
+    });
+    window.addEventListener("resize", () => {
+      if (document.getElementById("panel-eval").classList.contains("active")) drawPcaScatter();
+    });
+
+    // ================= 误判边缘案例解剖台 =================
+    async function loadErrorCases() {
+      const res = await fetch("/api/errors");
+      const data = await res.json();
+      const grid = document.getElementById("errGrid");
+      if (!data.errors || !data.errors.length) {
+        grid.innerHTML = `<div style="color:var(--mint);font-weight:700;">测试集全对，暂无误判案例！</div>`;
+        return;
+      }
+      grid.innerHTML = "";
+      data.errors.forEach(item => {
+        const card = document.createElement("div");
+        card.className = "err-card";
+        card.innerHTML = `
+          <img src="dataset/${item.filepath}" alt="${item.true_label_cn}" />
+          <div class="err-meta">
+            <div>真实：<strong style="color:var(--mint);">${item.true_label_cn}</strong></div>
+            <div>误判：<strong style="color:var(--rose);">${item.pred_label_cn}</strong> (${(parseFloat(item.confidence)*100).toFixed(1)}%)</div>
+          </div>
+        `;
+        card.addEventListener("click", () => {
+          switchTab("detect");
+          heatmapOn = true;
+          btnHeatmap.classList.add("active-on");
+          predictDatasetPath(item.filepath, { label: item.true_label, label_cn: item.true_label_cn });
+          window.scrollTo({ top: 100, behavior: "smooth" });
+          showToast(`🔬 已打开误判样本「${item.true_label_cn}」的 AI 视线热力图`);
+        });
+        grid.appendChild(card);
+      });
+    }
+
+    // ================= 双图余弦相似度对比 =================
+    const compareModal = document.getElementById("compareModal");
+    const cmpFileA = document.getElementById("cmpFileA");
+    const cmpFileB = document.getElementById("cmpFileB");
+    let cmpPayloadA = null, cmpPayloadB = null;
+
+    document.getElementById("btnOpenCompare").addEventListener("click", () => {
+      compareModal.classList.add("open");
+      if (!cmpPayloadA && !cmpPayloadB) pickRandomComparePair();
+    });
+    document.getElementById("btnCmpClose").addEventListener("click", () => compareModal.classList.remove("open"));
+    compareModal.addEventListener("click", (e) => { if (e.target === compareModal) compareModal.classList.remove("open"); });
+
+    document.getElementById("cmpSlotA").addEventListener("click", () => cmpFileA.click());
+    document.getElementById("cmpSlotB").addEventListener("click", () => cmpFileB.click());
+
+    cmpFileA.addEventListener("change", async () => {
+      if (!cmpFileA.files || !cmpFileA.files[0]) return;
+      const url = await readFileAsDataUrl(cmpFileA.files[0]);
+      cmpPayloadA = { image_data: url };
+      document.getElementById("cmpViewA").innerHTML = `<img src="${url}" alt="A" />`;
+      document.getElementById("cmpLabelA").textContent = cmpFileA.files[0].name;
+      cmpFileA.value = "";
+      runCompareNow();
+    });
+    cmpFileB.addEventListener("change", async () => {
+      if (!cmpFileB.files || !cmpFileB.files[0]) return;
+      const url = await readFileAsDataUrl(cmpFileB.files[0]);
+      cmpPayloadB = { image_data: url };
+      document.getElementById("cmpViewB").innerHTML = `<img src="${url}" alt="B" />`;
+      document.getElementById("cmpLabelB").textContent = cmpFileB.files[0].name;
+      cmpFileB.value = "";
+      runCompareNow();
+    });
+
+    async function pickRandomComparePair() {
+      const res = await fetch("/api/samples?count=10");
+      const data = await res.json();
+      if (!data.samples || data.samples.length < 2) return;
+      const [sa, sb] = data.samples;
+      cmpPayloadA = { dataset_filepath: sa.filepath };
+      cmpPayloadB = { dataset_filepath: sb.filepath };
+      document.getElementById("cmpViewA").innerHTML = `<img src="dataset/${sa.filepath}" alt="${sa.label_cn}" />`;
+      document.getElementById("cmpLabelA").textContent = `测试样本 · ${sa.label_cn}`;
+      document.getElementById("cmpViewB").innerHTML = `<img src="dataset/${sb.filepath}" alt="${sb.label_cn}" />`;
+      document.getElementById("cmpLabelB").textContent = `测试样本 · ${sb.label_cn}`;
+      runCompareNow();
+    }
+    document.getElementById("btnCmpRandom").addEventListener("click", pickRandomComparePair);
+
+    async function runCompareNow() {
+      if (!cmpPayloadA || !cmpPayloadB) return;
+      const box = document.getElementById("cmpResult");
+      box.innerHTML = `<div style="color:var(--muted);font-size:13.5px;">⚡ 正在计算两张图的 512 维深度特征余弦相似度...</div>`;
+      const res = await fetch("/api/compare", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ a: cmpPayloadA, b: cmpPayloadB })
+      });
+      const d = await res.json();
+      if (!res.ok) { box.innerHTML = `<div style="color:var(--rose);">对比出错：${d.error}</div>`; return; }
+      document.getElementById("cmpLabelA").textContent = `AI 识别：${d.a.pred_label_cn} (${d.a.confidence}%)`;
+      document.getElementById("cmpLabelB").textContent = `AI 识别：${d.b.pred_label_cn} (${d.b.confidence}%)`;
+      box.innerHTML = `
+        <div class="cmp-score">特征相似度 ${d.similarity.toFixed(1)}%</div>
+        <div style="margin-top:6px;font-size:13px;color:var(--ink-2);font-weight:600;">${d.verdict}</div>
+      `;
+      playChime();
+    }
+
+    btnRefresh.addEventListener("click", loadSamples);
+    renderBreedChips();
+    loadSamples();
+    loadEvalAndDex();
+    loadPcaData();
+    loadErrorCases();
+  </script>
+</body>
+</html>
