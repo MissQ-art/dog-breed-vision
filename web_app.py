@@ -29,6 +29,8 @@ from urllib.parse import parse_qs, unquote, urlparse
 import numpy as np
 import torch
 from PIL import Image
+from torchvision import models
+from torchvision.models import ResNet18_Weights
 
 from predict import load_inference_engine
 from train_and_test import BASE_DIR, CLASS_CN_MAP, CLASS_NAMES, DATASET_DIR
@@ -195,6 +197,13 @@ EVAL_SUMMARY = load_evaluation_summary()
 PCA_DATA = load_pca_data()
 ERROR_CASES = load_error_cases()
 
+# 加载原生 ImageNet-1K 分类头，用于「是否为狗狗」的前置门控（ImageNet 索引 151~268 为全部 118 种犬类）
+_IMAGENET_FC = models.resnet18(weights=ResNet18_Weights.DEFAULT).fc.eval().to(DEVICE)
+for _p in _IMAGENET_FC.parameters():
+    _p.requires_grad = False
+DOG_IMAGENET_START, DOG_IMAGENET_END = 151, 269
+DOG_SCORE_THRESHOLD = 0.30
+
 # 提取 ResNet18 卷积特征主干（到 layer4）用于实时计算类激活热力图 CAM
 CONV_STEM = torch.nn.Sequential(
     BACKBONE.conv1,
@@ -237,6 +246,12 @@ def run_prediction(img: Image.Image) -> dict:
 
     fmap = CONV_STEM(x)  # (1, 512, 7, 7)
     pooled = torch.flatten(BACKBONE.avgpool(fmap), 1)  # (1, 512)
+    # 1) ImageNet-1K 含狗门控概率（检测是否为真狗，过滤键盘/水杯/人脸等非狗物体）
+    inet_probs = torch.softmax(_IMAGENET_FC(pooled), dim=1)[0]
+    dog_score = float(inet_probs[DOG_IMAGENET_START:DOG_IMAGENET_END].sum().item())
+    is_dog = dog_score >= DOG_SCORE_THRESHOLD
+
+    # 2) 10 大犬种细粒度分类
     logits = HEAD(pooled)
     probs = torch.softmax(logits, dim=1)[0].cpu().numpy()
     pred_id = int(np.argmax(probs))
@@ -263,6 +278,8 @@ def run_prediction(img: Image.Image) -> dict:
     elapsed_ms = round((time.perf_counter() - t0) * 1000.0, 1)
     meta = BREED_META[pred_label]
     return {
+        "is_dog": is_dog,
+        "dog_score": round(dog_score * 100.0, 2),
         "pred_label": pred_label,
         "pred_label_cn": CLASS_CN_MAP[pred_label],
         "vibe": meta["vibe"],
@@ -1739,8 +1756,29 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
       const dots = n => "●".repeat(n) + "<span style='opacity:0.22'>" + "●".repeat(5 - n) + "</span>";
 
       lastResultData = data;
-      btnSaveCard.style.display = "inline-flex";
+      btnSaveCard.style.display = data.is_dog === false ? "none" : "inline-flex";
       attachHeatmap(data.heatmap_data);
+
+      if (data.is_dog === false) {
+        const dogPct = (data.dog_score !== undefined ? data.dog_score : 0).toFixed(1);
+        resultMain.innerHTML = `
+          <div style="width:100%;text-align:center;padding:8px 4px;">
+            <div class="breed-vibe" style="color:var(--rose);border-color:rgba(217,70,98,0.3);background:var(--rose-soft);">🚫 非犬类物体拦截</div>
+            <div class="breed-name" style="font-size:26px;margin-top:6px;">这看起来不是狗狗哦！</div>
+            <div class="breed-desc" style="margin-top:8px;">
+              前置 ImageNet 通用视觉门控判定该画面含狗概率仅 <strong>${dogPct}%</strong>（阈值 30%），可能是键盘、桌面、日用品或其他非犬类物体，已拒绝强行归类为犬种。
+            </div>
+            <div class="tags-row" style="justify-content:center;">
+              <span class="tag tag-bad">含狗概率 ${dogPct}%</span>
+              ${data.elapsed_ms !== undefined ? `<span class="tag tag-soft">⚡ ${data.elapsed_ms} ms</span>` : ""}
+              ${data.image_size ? `<span class="tag tag-soft">📐 ${data.image_size}</span>` : ""}
+            </div>
+          </div>
+        `;
+        renderProbs(data.probabilities);
+        if (celebrate) playTone(210, 0.22, 0, 0.05);
+        return;
+      }
 
       resultMain.innerHTML = `
         <div style="width:100%;">
@@ -1798,7 +1836,7 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
         });
         const data = await res.json();
         if (!res.ok) throw new Error(data.error || "识别失败");
-        photoCaption.textContent = `${labelHint} → ${data.pred_label_cn}`;
+        photoCaption.textContent = data.is_dog === false ? `${labelHint} → 非犬类物体` : `${labelHint} → ${data.pred_label_cn}`;
         renderResult(data, groundTruth, true);
         pushHistory(dataUrl, data, groundTruth);
       } catch (err) {

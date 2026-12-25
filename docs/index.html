@@ -995,7 +995,7 @@
 
   <script>
 
-    // ================= GitHub Pages 纯前端浏览器 ONNX 推理引擎 =================
+    // ================= GitHub Pages 纯前端浏览器 ONNX 推理引擎（含真狗门控） =================
     const _REAL_FETCH = window.fetch.bind(window);
     let _ortSessionPromise = null;
     let _staticCache = {};
@@ -1010,13 +1010,13 @@
 
     async function _getOrtSession() {
       if (!_ortSessionPromise) {
-        if (typeof showToast === "function") showToast("⏳ 首次加载浏览器 AI 模型（约 42MB），加载后永久本地缓存...");
+        if (typeof showToast === "function") showToast("⏳ 首次加载浏览器 AI 模型（约 44MB），加载后永久本地缓存...");
         ort.env.wasm.wasmPaths = "https://cdn.jsdelivr.net/npm/onnxruntime-web@1.20.1/dist/";
         ort.env.wasm.numThreads = 1;
         _ortSessionPromise = ort.InferenceSession.create("model/dog_resnet18.onnx", {
           executionProviders: ["wasm"]
         }).then(sess => {
-          if (typeof showToast === "function") showToast("✨ ResNet18 浏览器模型加载完成！可直接离线识别");
+          if (typeof showToast === "function") showToast("✨ ResNet18 浏览器模型（含非狗拦截门控）已就绪！");
           return sess;
         });
       }
@@ -1034,7 +1034,6 @@
     }
 
     function _imageToTensor(img) {
-      // 模拟 torchvision ResNet18_Weights.DEFAULT: Resize(256) + CenterCrop(224) + ImageNet Normalize
       const c = document.createElement("canvas");
       c.width = 224; c.height = 224;
       const ctx = c.getContext("2d");
@@ -1105,6 +1104,8 @@
       const logits = Array.from(out.logits.data);
       const feat = Array.from(out.feat.data);
       const cams = out.cams.data;
+      const dogScore = out.dog_score ? Number(out.dog_score.data[0]) : 1.0;
+      const isDog = dogScore >= 0.30;
       const probs = _softmax(logits);
 
       let predId = 0;
@@ -1117,6 +1118,8 @@
       const elapsed = Math.round((performance.now() - t0) * 10) / 10;
 
       return {
+        is_dog: isDog,
+        dog_score: Math.round(dogScore * 10000) / 100,
         pred_label: predLabel,
         pred_label_cn: meta.cn,
         vibe: meta.vibe,
@@ -1209,7 +1212,6 @@
 
       return _REAL_FETCH(input, init);
     };
-    // 页面加载后在后台静默预热 ONNX 模型，用户点击识别更丝滑
     setTimeout(() => { _getOrtSession().catch(() => {}); }, 800);
 
     const dropzone = document.getElementById("dropzone");
@@ -1630,8 +1632,29 @@
       const dots = n => "●".repeat(n) + "<span style='opacity:0.22'>" + "●".repeat(5 - n) + "</span>";
 
       lastResultData = data;
-      btnSaveCard.style.display = "inline-flex";
+      btnSaveCard.style.display = data.is_dog === false ? "none" : "inline-flex";
       attachHeatmap(data.heatmap_data);
+
+      if (data.is_dog === false) {
+        const dogPct = (data.dog_score !== undefined ? data.dog_score : 0).toFixed(1);
+        resultMain.innerHTML = `
+          <div style="width:100%;text-align:center;padding:8px 4px;">
+            <div class="breed-vibe" style="color:var(--rose);border-color:rgba(217,70,98,0.3);background:var(--rose-soft);">🚫 非犬类物体拦截</div>
+            <div class="breed-name" style="font-size:26px;margin-top:6px;">这看起来不是狗狗哦！</div>
+            <div class="breed-desc" style="margin-top:8px;">
+              前置 ImageNet 通用视觉门控判定该画面含狗概率仅 <strong>${dogPct}%</strong>（阈值 30%），可能是键盘、桌面、日用品或其他非犬类物体，已拒绝强行归类为犬种。
+            </div>
+            <div class="tags-row" style="justify-content:center;">
+              <span class="tag tag-bad">含狗概率 ${dogPct}%</span>
+              ${data.elapsed_ms !== undefined ? `<span class="tag tag-soft">⚡ ${data.elapsed_ms} ms</span>` : ""}
+              ${data.image_size ? `<span class="tag tag-soft">📐 ${data.image_size}</span>` : ""}
+            </div>
+          </div>
+        `;
+        renderProbs(data.probabilities);
+        if (celebrate) playTone(210, 0.22, 0, 0.05);
+        return;
+      }
 
       resultMain.innerHTML = `
         <div style="width:100%;">
@@ -1689,7 +1712,7 @@
         });
         const data = await res.json();
         if (!res.ok) throw new Error(data.error || "识别失败");
-        photoCaption.textContent = `${labelHint} → ${data.pred_label_cn}`;
+        photoCaption.textContent = data.is_dog === false ? `${labelHint} → 非犬类物体` : `${labelHint} → ${data.pred_label_cn}`;
         renderResult(data, groundTruth, true);
         pushHistory(dataUrl, data, groundTruth);
       } catch (err) {
